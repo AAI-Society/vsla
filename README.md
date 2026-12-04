@@ -190,6 +190,7 @@ paper/            vsla.tex → vsla.pdf (tectonic) · build_docx.py → vsla.doc
 figures/          build_figures.py · style.py · fig-*.svg · pdf/ (for the paper)
 assets/           logo.svg · banner.svg
 tests/            the reference verifier against the examples
+extensions/drift/ draft behaviour-drift profile, not part of v1.0: design · design review · experiment protocol
 ```
 
 Two papers describe VSLA. [paper/vsla.pdf](paper/vsla.pdf) is the design. [paper/formal/vsla-formal.pdf](paper/formal/vsla-formal.pdf),
