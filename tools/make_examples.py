@@ -116,7 +116,10 @@ def main(out: Path = DEFAULT_OUT) -> None:
     # the control: the unchanged test passes with a candidate fix applied, so its verdict depends on the subject (VSLA-P-4)
     control = {"kind": "candidate-fix", "diffDigest": d("candidate fix"), "testUnchanged": True, "passed": True}
     reexec_patch = {**reexec, "applied": True, "reproductionPasses": True, "suitePasses": True, "scope": "source-only",
-                    "review": {"approved": True, "reviewerFamily": "qwen", "distinctFamily": True, "verdictDigest": d("approved")}}
+                    "review": {"approved": True, "distinctFamily": True, "verdictDigest": d("approved"),
+                               # the MBOM declares qwen and claude, and claude is API-served: two reviewers, neither of those
+                               "reviewers": [{"family": "llama", "approved": True, "verdictDigest": d("approved: llama")},
+                                             {"family": "mistral", "approved": True, "verdictDigest": d("approved: mistral")}]}}
     reexec = {**reexec, "control": control}
 
     def finish(pred: dict, name: str, *, subj: list | None = None, receipt_reexec: dict | None = None, enclave_sign: bool = False) -> dict:
