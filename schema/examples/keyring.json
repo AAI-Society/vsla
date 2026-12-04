@@ -1,9 +1,9 @@
 {
-  "finder:agent:researcher-1": "ed25519:c7e0470160c0a4b29f4e7a49973c722ac5a673189cc7203fbb311f0686604a97",
-  "platform:cvd.example.org": "ed25519:e1b12aa27a4e2ab8d1175da733d18eb31225602761db9ae1660531e3bb857a5a",
-  "maintainer:example/libparse": "ed25519:71ba3e50e4ddf7c34a80f0bc250f724cb2f1c3ca88d3d53cbad6d16bcb607e21",
-  "maintainer:acme/app": "ed25519:5d8b65e8b249816552a3123fcf86f4271e8ab73ba1d442fade37568760c58576",
-  "provider:qwen": "ed25519:bde4ca624b3aa325422c44cb36031f6b289c3ed61d458275d232eb83d913dae1",
-  "root:example-root-of-trust": "ed25519:e5cdac53e57de7b3b1948df51fbaf06d339beb04393ad735db742a8fbd945aa7",
-  "log:log.example.org": "ed25519:9fb191cb576b0b20632606b1c137dc784a1bcb7ea8bb1583d63ac7407dc995ea"
+  "finder:agent:researcher-1": "ed25519:c252a6ee9a541aebb191250d4cd54a116be7d06a3dedf6f8efea586adadccda3",
+  "platform:cvd.example.org": "ed25519:24efdc174561fd01c0eb4ee7f8019a4905ce76ddbfde0ab52083170460e6d82f",
+  "maintainer:example/libparse": "ed25519:4e60dea009c4548fb7d97c4121768e980adaf6befdd09a726a5890a5a63bc36c",
+  "maintainer:acme/app": "ed25519:24c2721ae6aa6fe2f0dde258fad9bce10a3499f5414871b79dbd9548ae7e0504",
+  "provider:qwen": "ed25519:8ce1cb79c8793f3cbe4da0da04b76c0988a71a5b5026ff32f8bd3485d7c58247",
+  "root:example-root-of-trust": "ed25519:5a2c98f3fc5e3ed29ca0371ce2900f038e21b147a946b5349abef4a7ad0c342e",
+  "log:log.example.org": "ed25519:0b5ddbbaffd234eda1184395bf56c89a05085e6f3d6c25b464bd11f9350b8ba9"
 }
