@@ -7,7 +7,10 @@ below *n* as well as its own. Levels are per track (Finding, Patch); a disclosur
 level on each.
 
 Every level is judged on three **pillars**. A level is granted only when all three pillars meet it; the
-weakest pillar sets the level.
+weakest pillar sets the level. Because a minimum hides which pillar set it, a verifier reports the level with each
+pillar's level beside it and what the Environment level rests on, for example
+`Finding L2 (Evidence L2 · Identity L2 · Environment L2, api-served)`, and a policy may gate on a pillar by
+itself ([VSLA-V-9](requirements.md)).
 
 | Pillar | The question it answers | What it is made of |
 |---|---|---|
@@ -61,8 +64,10 @@ Everything in L1, plus:
   receipt** binding the receipt time and the channel, anchored in a transparency log where the platform
   offers one;
 - the platform **independently re-executed** the reproduction in its own isolated sandbox, at the subject
-  revision, classified the failure with its own classifier, checked that the test exercised the code the
-  report names, and put the result in the receipt. The finder's word about the exit code is no longer the
+  revision, classified the failure with its own classifier, checked that the test loaded the package its own
+  configuration names for the repository (never a name taken from the report), ran the unchanged test at a
+  control where it must pass (a reference revision or a candidate fix), so a test that fails on demand is
+  caught, and put the result in the receipt. The finder's word about the exit code is no longer the
   only word. On the Patch track the platform also ran its own adversarial review on a different model family,
   and the diff touches source only;
 - the finder has a **trust ledger**: an append-only log of its past disclosures, each with an outcome
@@ -101,6 +106,11 @@ What L3 does not buy: an honest harness (the allowlist is where that judgement l
 operator still chooses what the enclave sees), or well-behaved weights (attestation names the bytes, not the
 behaviour). An API-served model cannot be measured, so a pipeline with any API-served model stops at L2 on the
 Environment pillar.
+
+**Status.** L3 is specified and not yet reachable. The reference verifier's only environment adapter is
+`signed-quote`, which a production verifier must not allowlist (VSLA-F-15); SEV-SNP, TDX and Nitro adapters are not
+implemented; VSLA-F-17 needs a provider-signed weight attestation for every model, which few open-weight providers
+publish today; and any API-served model caps the Environment pillar at L2.
 
 **Where the SLSA analogy breaks.** SLSA Build L3 is non-forgeable because a *third party* (the hosted build
 platform) holds the signing key away from the producer. VSLA L2 is a receiver-side property with no SLSA

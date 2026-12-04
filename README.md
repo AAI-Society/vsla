@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <img alt="Spec v1.0" src="https://img.shields.io/badge/spec-v1.0%20draft%20rev%202-CFFF04?style=flat-square&labelColor=0A0A0A">
+  <img alt="Spec v1.0" src="https://img.shields.io/badge/spec-v1.0%20draft%20rev%204-CFFF04?style=flat-square&labelColor=0A0A0A">
   <img alt="in-toto" src="https://img.shields.io/badge/provenance-in--toto%20%2B%20DSSE-CFFF04?style=flat-square&labelColor=0A0A0A">
   <img alt="Merkle" src="https://img.shields.io/badge/transcript-RFC%206962%20Merkle-CFFF04?style=flat-square&labelColor=0A0A0A">
   <img alt="Implementation" src="https://img.shields.io/badge/implementation-qudisclose-CFFF04?style=flat-square&labelColor=0A0A0A">
-  <img alt="Tests" src="https://img.shields.io/badge/reference%20verifier-53%20tests-CFFF04?style=flat-square&labelColor=0A0A0A">
+  <img alt="Tests" src="https://img.shields.io/badge/reference%20verifier-54%20tests-CFFF04?style=flat-square&labelColor=0A0A0A">
   <img alt="License" src="https://img.shields.io/badge/spec-CC%20BY%204.0-CFFF04?style=flat-square&labelColor=0A0A0A">
 </p>
 
@@ -52,8 +52,8 @@ actually received it. Those are the things a machine receiver has to decide on, 
 |---|---|---|
 | **L0 Unattested** | an email, an issue, a scanner dump | nothing; trust is whoever sent it |
 | **L1 Attested** | the finder signed a complete, reproducible account: authorization basis, model bill of materials, Merkle-rooted transcript, a test executed by code at the subject revision | *defeats* forged, replayed or edited-after-signing statements and over-claimed levels; *mitigates* hallucinated findings (the test was run; it may still be wrong); *records* model substitution |
-| **L2 Trusted** | an authoritative platform re-ran the test itself, classified it, checked its coverage, reviewed the patch on a different model family, and signed a receipt; the finder's countersigned ledger verifies against the countersigners the platform pins and meets the floors | *mitigates* flooding, forged receipt time, trust laundering, Sybil countersigners, hostile reproductions, embargo inference; *records* non-authoritative release |
-| **L3 Hardened** | weights, harness, policy, sandbox and signing key inside an attested environment (TEE or two-operator split); the quote binds them; the measurement is on the verifier's allowlist; every weight digest matches a provider attestation | *mitigates* forged provenance and model substitution; *records* tampered weights. Any api-served model caps this pillar at L2 |
+| **L2 Trusted** | an authoritative platform re-ran the test itself, classified it, checked its coverage, ran it unchanged at a control where it must pass, reviewed the patch on a different model family, and signed a receipt; the finder's countersigned ledger verifies against the countersigners the platform pins and meets the floors | *mitigates* flooding, forged receipt time, trust laundering, Sybil countersigners, hostile reproductions, embargo inference; *records* non-authoritative release |
+| **L3 Hardened** *(specified; not yet reachable: no hardware adapter is implemented, provider weight attestations are rare, and any API model caps it)* | weights, harness, policy, sandbox and signing key inside an attested environment (TEE or two-operator split); the quote binds them; the measurement is on the verifier's allowlist; every weight digest matches a provider attestation | *mitigates* forged provenance and model substitution; *records* tampered weights. Any api-served model caps this pillar at L2 |
 
 Every level is judged on three pillars, **Evidence** (is the bug real?), **Identity** (who says so, and what
 is their record?) and **Environment** (could anyone have tampered with the sayer?), and the weakest pillar
@@ -115,14 +115,14 @@ colluding keys cannot reach L2 on day zero.
 
 <p align="center"><img src="figures/fig-history.svg" width="860" alt="Trust history ledger"></p>
 
-The [rubric](spec/v1.0/trust-rubric.md) is five lines of arithmetic so that two platforms compute the same
+The [rubric](spec/v1.0/trust-rubric.md) is six lines of arithmetic so that two platforms compute the same
 number from the same ledger, and it lists the ways it can be gamed and what it does about each.
 
 ## Where each threat stops
 
 <p align="center"><img src="figures/fig-threats.svg" width="860" alt="Where each threat stops"></p>
 
-The full table of 25 rows, with residual risks, is in [threats.md](spec/v1.0/threats.md). Three words are used
+The full table of 26 threats, with residual risks, is in [threats.md](spec/v1.0/threats.md). Three words are used
 precisely: *defeated* (detected mechanically, treated as L0), *mitigated* (costlier, still possible) and
 *recorded* (it succeeds and is attributable afterwards). Most of what VSLA does is the second and third kind.
 Prompt injection is mitigated at every level and eliminated at none; a hunter that never discloses is out of
@@ -150,7 +150,7 @@ python -m venv .venv && .venv/bin/pip install -e ".[dev]"
     --ledger schema/examples/ledger.json --receipt schema/examples/finding-l3.receipt.dsse.json \
     --reexec schema/examples/reexecution.json --intake https://cvd.example.org/mcp --require-anchor
 #   ... "VSLA finding: claimed L3, verified L3"
-.venv/bin/python -m pytest -q                    # 53 tests, one per demonstrated attack
+.venv/bin/python -m pytest -q                    # each attack the reviews demonstrated is pinned by a regression test
 ```
 
 Drop `--reexec` and `--receipt` and Evidence stops at L1: a coordinator holding the statement but not the code
@@ -180,12 +180,21 @@ self-hosted weights. Details in the [paper](paper/vsla.pdf), section 9.
 ```
 spec/v1.0/        levels · tracks · requirements (VSLA-F/P/V ids) · provenance · verification · threats · trust-rubric · faq
 schema/           vsla-provenance-v1.schema.json · examples/ (signed statements, DSSE receipts, keyring, expectations, ledger, leaves)
-tools/            vsla_verify.py (reference verifier: RFC 8785 JSON, Merkle, DSSE, rubric v1.1) · make_examples.py
-paper/            vsla.tex → vsla.pdf (tectonic) · build_docx.py → vsla.docx (for comments)
+tools/            vsla_verify.py (reference verifier: RFC 8785 JSON, Merkle, DSSE, rubric v1.3) · make_examples.py
+paper/            vsla.tex → vsla.pdf (tectonic) · build_docx.py → vsla.docx (for comments) · formal/ (the companion formal paper)
 figures/          build_figures.py · style.py · fig-*.svg · pdf/ (for the paper)
 assets/           logo.svg · banner.svg
 tests/            the reference verifier against the examples
 ```
+
+Two papers describe VSLA. [paper/vsla.pdf](paper/vsla.pdf) is the design. [paper/formal/vsla-formal.pdf](paper/formal/vsla-formal.pdf),
+with Hart Montgomery and Erkan Tairi, is the formal treatment: a syntax, an adversarial model and a theorem per level,
+with the limits proved as carefully as the guarantees. Each cites the other.
+
+A verifier reports the level with each pillar's level beside it, for example
+`Finding L2 (Evidence L2 · Identity L2 · Environment L2, api-served)`, so a reader can see which pillar set the
+minimum. `--outcome-log` checks a ledger against the commitments a transparency log holds for the finder's key, and
+`--require-commitments` counts only committed entries.
 
 Regenerate everything: `python figures/build_figures.py && python tools/make_examples.py && (cd paper && tectonic vsla.tex)`.
 
@@ -195,8 +204,8 @@ Every primitive in VSLA is borrowed on purpose. Signed in-toto statements for AI
 standardised now ([in-toto AI code-generation predicate proposal](https://github.com/in-toto/attestation/issues/604),
 [attest](https://github.com/Parth2412/attest)); Merkle-logged, DSSE-signed agent runs exist
 ([Agent Flight Recorder](https://arxiv.org/abs/2609.01931), [NovaFabric](https://arxiv.org/abs/2609.12582),
-[VCT](https://www.mdpi.com/2079-9292/15/21/5022)); TEE-attested model runs written to a consistency-proofed log
-exist ([grant-evaluation paper](https://arxiv.org/abs/2604.25200)); agent reputation ledgers are proposed
+[VCT](https://www.mdpi.com/2079-9292/15/21/5022)); a TEE architecture for attested model runs, with a consistency-proofed log recommended for its output, is
+proposed ([grant-evaluation paper](https://arxiv.org/abs/2604.25200)); agent reputation ledgers are proposed
 ([AgentReputation](https://arxiv.org/abs/2605.00073), [Zer0n](https://arxiv.org/abs/2601.07019)); and a
 SLSA-style tiering has been applied to [agent skill packages](https://arxiv.org/abs/2603.00195). The "AI slop"
 problem is documented from the maintainer's side ([HeroDevs](https://www.herodevs.com/blog-posts/the-security-slop-slavine-why-ai-cant-replace-domain-expertise),
@@ -225,7 +234,7 @@ never checked. A third round, from the standpoint of a transparency-log maintain
 researcher, found the specification undecided on who owns the ledger's index and which clock governs validity, with
 honest finders forking as a result, key rotation specified but unimplemented, a timestamp read as log inclusion, and
 three read surfaces leaking embargoed cases. All of that is changed and pinned by tests: every attack the
-reviews demonstrated is a failing test in [`tests/`](tests), listed in [the verification chapter](spec/v1.0/verification.md). The
+reviews demonstrated is pinned by a regression test in [`tests/`](tests), listed in [the verification chapter](spec/v1.0/verification.md). The
 Environment pillar's L3 adapters remain an interface with a reference signed-quote implementation; real
 SEV-SNP, TDX and Nitro quote verification are not claimed as done. Receipt anchoring has two forms, log inclusion (signed checkpoint plus inclusion
 proof, which the verifier requires) and a signed timestamp (accepted only by explicit policy); Rekor and SCITT

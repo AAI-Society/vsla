@@ -1,0 +1,2047 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+% ---------------------------------------------------------------------
+% Theorem-like environments: one shared counter, numbered within section
+% ---------------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}{Assumption}
+\renewcommand{\theassumption}{A\arabic{assumption}}
+\newtheorem{requirement}{Requirement}
+\renewcommand{\therequirement}{R\arabic{requirement}}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{observation}[theorem]{Observation}
+
+\newenvironment{proofsketch}{\begin{proof}[Proof sketch]}{\end{proof}}
+
+% ---------------------------------------------------------------------
+% Notation
+% ---------------------------------------------------------------------
+\newcommand{\Lzero}{\textsf{L0}}
+\newcommand{\Lone}{\textsf{L1}}
+\newcommand{\Ltwo}{\textsf{L2}}
+\newcommand{\Lthree}{\textsf{L3}}
+
+\newcommand{\Gen}{\mathsf{Gen}}
+\newcommand{\Sign}{\mathsf{Sign}}
+\newcommand{\Vrfy}{\mathsf{Vrfy}}
+\newcommand{\VrfyIncl}{\mathsf{VrfyIncl}}
+\newcommand{\Attest}{\mathsf{Attest}}
+\newcommand{\Receive}{\mathsf{Receive}}
+\newcommand{\Countersign}{\mathsf{Countersign}}
+\newcommand{\Verify}{\mathsf{Verify}}
+\newcommand{\LedgerCheck}{\mathsf{LedgerCheck}}
+\newcommand{\Run}{\mathsf{Run}}
+\newcommand{\Cl}{\mathsf{Cl}}
+\newcommand{\Cov}{\mathsf{Cov}}
+\newcommand{\af}{\mathsf{af}}
+\newcommand{\ok}{\mathsf{pass}}
+\newcommand{\MTH}{\mathsf{MTH}}
+\newcommand{\PAE}{\mathsf{PAE}}
+\newcommand{\enc}{\mathsf{enc}}
+\newcommand{\dec}{\mathsf{dec}}
+\newcommand{\id}{\mathsf{id}}
+\newcommand{\Chan}{\mathsf{Chan}}
+\newcommand{\Keys}{\mathsf{Keys}}
+\newcommand{\op}{\mathsf{op}}
+\newcommand{\score}{\mathsf{score}}
+\newcommand{\Vuln}{\mathsf{Vuln}}
+\newcommand{\Bad}{\mathsf{Bad}}
+\newcommand{\Adv}{\mathsf{Adv}}
+\newcommand{\Adveuf}{\Adv^{\mathsf{euf}}_{\Sigma}}
+\newcommand{\Advcr}{\Adv^{\mathsf{cr}}_{H}}
+\newcommand{\Advatt}{\Adv^{\mathsf{att}}}
+\newcommand{\Advpi}{\Adv^{\mathsf{pi}}}
+\newcommand{\getsr}{\mathrel{\leftarrow\!\!\mathdollar}}
+\newcommand{\concat}{\mathbin{\|}}
+
+\newcommand{\tstmt}{\tau_{\mathsf{stmt}}}
+\newcommand{\trcpt}{\tau_{\mathsf{rcpt}}}
+\newcommand{\tledg}{\tau_{\mathsf{ledg}}}
+\newcommand{\twt}{\tau_{\mathsf{wt}}}
+
+\newcommand{\pk}{\mathit{pk}}
+\newcommand{\sk}{\mathit{sk}}
+\newcommand{\mpk}{\mathit{mpk}}
+\newcommand{\msk}{\mathit{msk}}
+\newcommand{\ek}{\mathit{ek}}
+\newcommand{\esk}{\mathit{esk}}
+\newcommand{\pkF}{\pk_F}
+\newcommand{\skF}{\sk_F}
+\newcommand{\pkP}{\pk_P}
+\newcommand{\skP}{\sk_P}
+\newcommand{\aux}{\mathit{aux}}
+\newcommand{\rec}{\mathit{rec}}
+\newcommand{\rep}{\mathit{rep}}
+\newcommand{\cmd}{\mathit{cmd}}
+\newcommand{\pkg}{\mathit{pkg}}
+\newcommand{\trk}{\mathit{trk}}
+\newcommand{\st}{\mathit{st}}
+\newcommand{\age}{\mathit{age}}
+\newcommand{\entry}{\mathit{entry}}
+\newcommand{\keyid}{\mathit{keyid}}
+\newcommand{\calA}{\mathcal{A}}
+\newcommand{\calB}{\mathcal{B}}
+\newcommand{\calC}{\mathcal{C}}
+\newcommand{\calD}{\mathcal{D}}
+\newcommand{\calE}{\mathcal{E}}
+\newcommand{\calL}{\mathcal{L}}
+\newcommand{\calO}{\mathcal{O}}
+\newcommand{\calV}{\mathcal{V}}
+\newcommand{\calW}{\mathcal{W}}
+\newcommand{\nmin}{n_{\min}}
+\newcommand{\mmin}{m_{\min}}
+\newcommand{\gmin}{g_{\min}}
+\newcommand{\qudisclose}{\mbox{qudisclose}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\setlist[itemize]{leftmargin=2.2em}
+\emergencystretch=2.5em
+
+\title{VSLA: A Formal Treatment of Supply-chain Levels for\\ Machine-to-Machine Vulnerability Disclosure}
+\author{Jim Schwoebel\thanks{Quome, Inc.\ and Advanced AI Society. Email: \texttt{jim@quome.com}.}
+  \and Hart Montgomery% TODO: affiliation to be confirmed by the author
+  \and Erkan Tairi% TODO: affiliation to be confirmed by the author
+}
+\date{Draft, December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Coordinated vulnerability disclosure was designed for human correspondents. Increasingly,
+both the party that reports a vulnerability and the party that receives the report are automated
+agents, and the receiver must decide, without human judgement and without a prior relationship,
+how much to trust what it has been sent. We present VSLA (Vulnerability-disclosure Supply-chain
+Levels for Agents), a graded framework, modelled on SLSA, for the provenance of machine-generated findings and patches. A VSLA statement is a signed in-toto attestation that binds a
+finding to an exact code revision, to a model bill of materials, to a Merkle commitment to the
+agent's transcript, and to a reproduction that was executed by code. A receiver recomputes a
+\emph{verified level} in $\{0,1,2,3\}$ from keys and expectations that it pinned independently, from its
+own re-execution of the reproduction, and from a ledger of the finder's past outcomes that is
+countersigned by the parties who bore the cost of checking them. At the top level the finder
+runs inside an attested environment.
+
+This paper gives a formal treatment of the framework. We define the syntax of a disclosure
+attestation scheme, an adversarial model with explicit trust assumptions, and three kinds of
+guarantee: a threat may be \emph{defeated}, \emph{recorded}, or merely \emph{mitigated}. We then state what each
+level certifies as a theorem with a proof sketch: provenance integrity and transcript binding at
+level~1, re-execution soundness and ledger non-inflation at level~2, and attribution to a measured
+run at level~3. We are equally explicit about what cannot be proved. Reproducibility does not
+imply validity, a ledger without a shared transparency log certifies only a favourable sub-history,
+and attestation says nothing about the behaviour of the attested weights. The formalization also
+surfaces requirements that the informal design left implicit, among them hiding commitments
+for embargoed fields and a trusted source of time for ledger age. We describe an open-source
+implementation in \qudisclose{} and the design of the pilot studies that will evaluate the framework.
+No empirical results are reported here. A companion paper~\cite{vsladesign} presents the design, the threat
+catalogue and the specification for practitioners; this paper is its analysis.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}\label{sec:intro}
+% =====================================================================
+
+Coordinated vulnerability disclosure (CVD) is a protocol between people. A researcher writes to a
+security contact, a maintainer reads the report, and an embargo, canonically ninety days~\cite{p0},
+gives the maintainer time to ship a fix before the details become public~\cite{iso29147,iso30111,certguide}.
+Its pathologies are well known: slow acknowledgement, disputes over who found what first, embargoes
+broken early when the parties disagree about evidence of exploitation, and fixes released through
+channels that dependents do not already trust. The protocol tolerates its own latency because
+reports are rare and hand-written. A report to an open-source project routinely waits weeks for a
+fix, and for a project with a single maintainer that latency \emph{is} the window of exposure.
+
+Both ends of this protocol are now being automated. Scanners, fuzzers and research agents
+produce candidate findings at machine speed: in our deployment, a self-hosted model on commodity
+hardware produces a reproducible finding every few minutes. Maintainers, in turn, increasingly respond with
+agents that triage, reproduce, patch and publish. The \qudisclose{} project~\cite{qudisclose} is one instance.
+A researcher's agent submits a report over the Model Context Protocol, and a team of agents
+acknowledges it within seconds, reproduces the bug, writes and reviews a patch, publishes, and
+writes the postmortem, under an embargo capped at seven days that ends when the fix ships.
+
+Building such a system forces a question that the human process never had to answer precisely:
+\begin{quote}
+\emph{On what basis should one machine believe another machine's claim that a bug exists,
+that a particular model found it, that the account of how it was found is complete, and
+that the proposed fix is correct?}
+\end{quote}
+The human process answers with reputation, email headers and good faith. None of these survives
+a thousand findings a day, and the consequences are already visible: maintainers report a flood of
+fluent, unverified, machine-generated vulnerability reports~\cite{herodevs-slop,slop}, while in the same
+period automated tooling found and upstreamed every CVE fixed in one curl release~\cite{herodevs-guide}. A
+receiver needs a mechanical way to tell these two cases apart before a person reads either report.
+
+Software builds faced the same question, and the community's answer was SLSA~\cite{slsa}: a
+short ladder of levels, each a floor of requirements on provenance, platform and verification, so that
+a consumer can state in one word how much a build artifact can be trusted and a producer knows
+what it must do to earn the next word. VSLA borrows the whole of that design: provenance is an
+in-toto statement in a signed envelope, the consumer verifies and does not merely trust, and, as
+in SLSA v1.0, independent claims are placed on separate tracks. This paper applies the design to
+disclosures and asks what, exactly, each word can be proved to mean. The design itself, with its
+motivation, threat catalogue, formats and pilots, is presented for practitioners in a companion
+paper~\cite{vsladesign}; we repeat here only what the analysis needs, and where the two differ in detail the
+specification in the public repository is authoritative.
+
+\subsection{Our Contributions}\label{sec:contributions}
+
+\paragraph{A graded framework for disclosures.}
+We define VSLA, a framework with three \emph{pillars}
+(Evidence, Identity, Environment), four \emph{levels} (\Lzero{} Unattested through \Lthree{} Hardened), and two
+\emph{tracks} (Finding and Patch). A disclosure carries a \emph{claimed} level. A receiver computes a \emph{verified}
+level, which is the minimum over the three pillars and the claim, so the weakest pillar determines
+the outcome. Every primitive we use exists already: signed in-toto statements~\cite{intoto,dsse},
+Merkle-logged agent runs~\cite{afr,novafabric,vct}, attested inference~\cite{bicakci} and agent reputation
+ledgers~\cite{agentrep,zer0n}. To the best of our knowledge, their composition into graded, verifiable
+levels for the \emph{disclosure} itself, as opposed to the code, the agent or the run, is new.
+
+\paragraph{A formal model.}
+We give the syntax of a \emph{disclosure attestation scheme} (Definition~\ref{def:scheme}), an
+execution model for reproductions, and an adversarial model with six named trust assumptions
+(Section~\ref{sec:model}). We also make precise a distinction that is easy to blur in a threat table. We say that a
+level \emph{defeats} a threat if no efficient adversary can both mount the attack and obtain that level; that
+it \emph{records} a threat if a successful attack necessarily leaves a non-repudiable, non-frameable signature
+by a corrupted party on a false assertion; and that it \emph{mitigates} a threat if it does neither but raises
+the attack's cost (Definitions~\ref{def:defeated}--\ref{def:mitigated}). Most of what VSLA achieves is of the second and third kind,
+and we believe it is important to say so.
+
+\paragraph{What each level certifies.}
+We state the guarantee of each level as a theorem and give a proof
+sketch.
+\begin{itemize}
+\item \emph{Level 1.} Under the unforgeability of the signature scheme and the collision resistance of the
+hash function, a statement that verifies at \Lone{} was signed by the holder of a pinned finder key,
+is parsed identically by every conforming verifier, and commits its signer to a single transcript
+(Theorem~\ref{thm:level1}). A claimed level never raises a verified one (Lemma~\ref{lem:claim}).
+\item \emph{Level 2.} If the platform named by the statement is honest, a third-party verifier that grants
+Evidence level~2 knows that the platform executed the committed test at the committed
+revision, observed a failure by assertion, and observed the unchanged test pass at a control
+(Theorem~\ref{thm:reexec}). Every ledger entry that an honest
+verifier counts and attributes to an honest countersigner was produced by that countersigner
+for this finder key and this track; the trust score is invariant under reordering and under the
+addition of neutral entries (Theorem~\ref{thm:ledger}).
+\item \emph{Level 3.} In the attested-execution model of Pass, Shi and Tram\`er~\cite{pst17}, and provided every
+allowlisted measurement names a \emph{faithful} harness (Definition~\ref{def:faithful}), a statement that verifies
+at \Lthree{} was signed inside a measured environment that loaded exactly the weights the statement
+names and recorded every model and tool invocation of that run (Theorem~\ref{thm:level3}).
+\end{itemize}
+
+\paragraph{What no level certifies.}
+We prove the limits with the same care as the guarantees. A contrived
+test with a contrived control reproduces on every codebase, so no level implies that a reported bug
+is real (Proposition~\ref{prop:validity}).
+In the absence of a shared transparency log, a finder can present different ledgers to platforms that
+do not communicate, so Identity level~2 certifies the existence of a favourable sub-history and not
+the absence of an unfavourable one (Proposition~\ref{prop:omission}); with outcome commitments in a pinned log,
+omission is confined to countersigners that do not publish (Proposition~\ref{prop:commit}). Attestation fixes which bytes ran and is
+silent on what they do (Remark~\ref{rem:l3limits}).
+
+\paragraph{Requirements surfaced by the formalization.}
+Writing down the games exposed several places
+where the informal design is underspecified or weaker than intended. We list them as remarks where
+they arise; the most consequential are the following. (i)~The embargoed profile replaces sensitive
+fields by bare digests, which do not hide low-entropy values such as repository names and file paths;
+a hiding commitment is required (Proposition~\ref{prop:hiding}). (ii)~The age gate on the ledger is only as
+trustworthy as the clock that dates the entries, and a corrupt pinned countersigner controls that
+clock unless entries are committed to a log (Remark~\ref{rem:clock}). (iii)~Requiring entries from two distinct pinned
+operators does not require two \emph{acceptances}; one corrupt pinned operator together with a single stale
+honest rejection crosses the default floor (Remark~\ref{rem:counting}). (iv)~Transcript completeness at \Lthree{} is per
+run, and does not prevent selection among runs (Remark~\ref{rem:l3limits}).
+
+\paragraph{Implementation and planned evaluation.}
+We describe an implementation in \qudisclose{} that
+produces and verifies statements on both tracks, together with a reference verifier and signed
+examples (Section~\ref{sec:impl}), and the design of pilot studies that pair acceptance and time-to-merge with
+revert rate and adversarial false acceptance (Section~\ref{sec:eval}). Nothing in this paper has yet been measured.
+
+\subsection{Technical Overview}\label{sec:overview}
+
+The question above bundles four claims. It is instructive to take them one at a time and ask which
+can be certified, by whom, and under what assumption.
+
+\paragraph{``A bug exists.''}
+A report is prose, and prose is cheap to generate. VSLA's evidence rule replaces
+prose by an executable artifact: a finding's evidence is a test that was \emph{executed by code} and that
+fails \emph{by assertion} at the subject revision. At \Lone{} the finder ran the test and signed the result; at \Ltwo{}
+the \emph{receiver} re-ran it in its own sandbox, classified the failure with its own classifier, checked
+that the test loaded the package the receiver's own configuration names, and ran the unchanged
+test at a \emph{control}, a reference revision or the subject with a candidate fix applied, where it must
+pass. The second is a statement the receiver can believe without trusting the finder, and it is the
+property we prove (Theorem~\ref{thm:reexec}). It is a statement about reproducibility. The control rejects a test
+that fails everywhere, such as one that imports the subject package and asserts \code{False}; it does not
+reject a test written to distinguish the subject from a control that the finder also chose, and the
+runner's report is written by the process in which a hostile test executes. We therefore prove the
+limit as well: re-execution filters reports that were never run, tests whose verdict does not depend
+on the code, and honest error; the semantic judgement that a failing assertion reflects a defect
+remains the receiver's (Proposition~\ref{prop:validity}).
+
+\paragraph{``A particular model found it.''}
+Every statement carries a model bill of materials (MBOM)
+that names each model on the path to the finding, with its serving mode and, for self-hosted models,
+a digest of the loaded weight bytes. At \Lone{} and \Ltwo{} the MBOM is a signed assertion and nothing
+more: a finder that lies about its models has signed a false statement, which is the sense in which
+substitution is \emph{recorded}. At \Lthree{} the weight digests are bound by a quote from an attested environment,
+and we show that the named bytes are the bytes that were loaded (Theorem~\ref{thm:level3}). A model served
+through a third-party API cannot be measured, so a pipeline that uses one stops at \Ltwo.
+
+\paragraph{``The account is complete.''}
+The statement commits to the agent's transcript with a Merkle
+tree in the style of RFC~6962~\cite{rfc6962}. A tree, as opposed to a single hash, allows one turn to be
+revealed with an inclusion proof while the remaining turns stay sealed. Collision resistance makes
+the commitment binding, even against the finder, so the transcript cannot be edited after signing
+(Theorem~\ref{thm:level1}). Binding says nothing about turns that were omitted \emph{before} the root was signed.
+Completeness is a property of the recorder, and a verifier can believe it only when the recorder runs
+inside a measured harness; even then it holds per run.
+
+\paragraph{``The fix is correct.''}
+A patch is a second claim, verified differently, and VSLA places it on a
+separate track with the same scale. Patch \Lone{} requires that the diff applied, that the reproduction
+now passes and that the project's test suite passes, all executed by code in a clean checkout. Patch
+\Ltwo{} requires that the receiving platform re-ran all three, ran its own review on model families
+that the MBOM does not declare, and computed that the diff touches source files only. The level means that less review is needed to confirm that the fix closes the finding and passes
+the suite. It never means that a change to a security-sensitive surface may be merged unread.
+
+\paragraph{Who vouches for the finder?}
+The first three claims concern one disclosure. A receiver that
+sees a thousand a day also needs a prior on the sender. VSLA's trust ledger is an append-only log of
+the finder's past disclosures in which each entry is countersigned by the maintainer or platform that
+received the disclosure and paid the cost of checking it. A verifier counts only entries countersigned
+by keys it has pinned, bound to this finder's key and to the track at hand, and computes a score
+with a floor. The design goal is that a ledger can replace a bounty without becoming a forgeable or
+transferable credential, and Theorem~\ref{thm:ledger} makes the unforgeable and non-transferable parts precise.
+What the ledger cannot do, without a shared log, is prove that the finder has shown all of its history
+(Proposition~\ref{prop:omission}); the specification's outcome commitments supply such a log
+(Proposition~\ref{prop:commit}).
+
+\paragraph{External and structural checks.}
+One design principle runs through all of the above. Call a
+verification check \emph{external} if it compares the statement against something the finder did not write
+(a pinned key, an expectation the receiver obtained out of band, or the receiver's own execution),
+and \emph{structural} if it compares the statement against itself. A structural check can be satisfied by any
+finder that is willing to lie consistently (Observation~\ref{obs:structural}). Only external checks separate the levels,
+and the verification procedure of Section~\ref{sec:verification} marks each check accordingly. Verifying provenance
+without independently obtained expectations is a known pitfall in deployments of SLSA, and several
+attacks found during review of earlier drafts of this work were instances of it.
+
+\subsection{Related Work}\label{sec:related}
+
+\paragraph{Provenance for AI-produced code.}
+The in-toto attestation project has an open proposal
+to register a predicate for AI code-generation provenance that records which line ranges a model
+produced, which model and agent produced them, and a hash of the prompt~\cite{intoto-ai}, alongside
+pending predicates for change authorship and review at the pull-request level and for agent actions
+and decisions. The \emph{attest} project produces signed, tamper-evident provenance for AI-assisted changes
+with in-toto, DSSE and Sigstore~\cite{attest}. These systems answer ``which model wrote these lines?''.
+VSLA reuses their formats and asks ``should I believe that this bug is real and this fix is right?''. A
+Patch-track statement can carry the line-range predicate as a companion statement.
+
+\paragraph{Tamper-evident agent runs.}
+Agent Flight Recorder hash-chains per-event records and batches
+them into Merkle epochs with inclusion proofs, and names TEE-attested completeness as future
+work~\cite{afr}. NovaFabric records an agent run into an append-only Merkle log with a redaction
+attestation, signed with DSSE and trusted timestamps~\cite{novafabric}. VCT handles the branching that
+conversations with language models produce by rolling per-branch chains into session roots~\cite{vct},
+and MemMark signs a per-session Merkle root over per-decision commitments~\cite{memmark}. The
+transcript commitment in VSLA is the same technique. Our contribution here is limited to making
+the commitment a required field of a disclosure and to specifying which leaf, the code-side verification
+step, a verifier must find in it.
+
+\paragraph{Attested inference.}
+Bicakci~\cite{bicakci} runs model evaluation inside a TEE, checks the attestation
+chain to the hardware root, verifies that the measurement matches an approved model and prompt,
+and appends the attested bundle to a consistency-proofed log. VSLA \Lthree{} applies that design to
+a finder and adds a signing key bound by the quote. Two caveats from this literature carry over
+unchanged. A TEE runs whatever code it is given and an audit trail records whatever the agent does,
+so neither establishes that the agent's intent was legitimate~\cite{aiidentity}; and attestation binds execution
+to a code hash without showing that the code satisfies a trust property~\cite{cryptoai}. Our formal
+treatment of \Lthree{} builds on the attested-execution abstraction of Pass, Shi and Tram\`er~\cite{pst17}.
+
+\paragraph{Agent identity and reputation.}
+Zero-trust identity designs give agents decentralised identifiers
+as anchors for accumulating reputation~\cite{zerotrust}, and a recent survey of AI identity standards
+separates an agent's own provenance from the provenance of what it produces~\cite{aiidentity}. AgentReputation separates task execution, reputation computation and tamper-proof storage, keeps
+reputation per task so that low-stakes evidence cannot inflate trust in high-stakes tasks, and lists
+cold-start bootstrapping and manipulation resistance as open problems~\cite{agentrep}. Zer0n anchors
+AI-assisted vulnerability assessments to a blockchain and leaves reputation tied to on-chain history
+as future work~\cite{zer0n}. The VSLA ledger differs in one respect that we consider decisive: entries
+are countersigned by the party that received the disclosure and paid the cost of checking it, and are
+neither self-reported nor computed by a third party. Our notion of a \emph{recorded} threat is an instance
+of accountability in the sense of K\"usters, Truderung and Vogt~\cite{ktv10}, and the limits of counting
+distinct countersigners are those of Douceur's Sybil attack~\cite{sybil}.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}p{0.25\textwidth}p{0.31\textwidth}p{0.36\textwidth}@{}}
+\toprule
+\textbf{Component} & \textbf{Prior work} & \textbf{What VSLA adds}\\
+\midrule
+Signed provenance for AI output & in-toto AI predicates~\cite{intoto-ai}, attest~\cite{attest} & a predicate for the \emph{disclosure}: finding, fix, MBOM, reproduction\\
+Merkle-logged agent runs & \cite{afr,novafabric,vct,memmark} & a required commitment, and the verification leaf a verifier must find\\
+Attested inference & \cite{bicakci,pst17} & the \Lthree{} Environment pillar; a signing key bound by the quote\\
+Agent reputation & \cite{agentrep,zer0n,zerotrust} & entries countersigned by the receiver, kept per track\\
+Graded trust levels & SLSA~\cite{slsa}; skills~\cite{skills} & levels for findings and patches; claimed versus verified\\
+Slop detection & Slop-Score~\cite{slop} & substance as a mechanical requirement: re-execution by the receiver\\
+\bottomrule
+\end{tabular}
+\caption{What VSLA reuses and what it adds.}\label{tab:reuse}
+\end{table}
+
+\paragraph{Transparency logs.}
+Certificate Transparency~\cite{rfc6962}, Sigstore~\cite{sigstore} and the IETF SCITT
+architecture~\cite{scitt} provide append-only records with inclusion and consistency proofs. Formal
+treatments of such logs are due to Dowling et al.~\cite{dghs16} and to Chase and Meiklejohn~\cite{cm16},
+and we rely on their security notions for receipt anchors.
+
+\paragraph{The ``slop'' problem.}
+Maintainers triaging Node.js and enterprise open-source projects report a
+stream of plausible, unverified, AI-generated vulnerability reports~\cite{herodevs-slop}. Ding et al.~\cite{slop}
+formalise ``AI slop'' as automatically generated security artifacts and propose a score for the gap
+between polish and verifiable substance, and the Cloud Security Alliance observes that when
+bounties become economically unviable, open-source maintainers lose their main channel for outside
+reports~\cite{csa}. VSLA turns substance into a mechanical, signable requirement: a test re-run by
+code, and then by the receiver.
+
+\paragraph{SLSA-style tiers for agent artifacts.}
+Bhardwaj~\cite{skills} proposes a graduated model that maps
+trust scores to four levels for agent \emph{skill} packages. It is the nearest precedent for applying the shape
+of SLSA to an agent-era artifact; we know of no such tiering for findings or patches. A caution
+from the authorisation literature applies to both: a signed attestation establishes provenance and
+should not automatically count as proof that requirements were met or that a system is safe~\cite{koch}.
+In VSLA this is why a level is a statement about evidence and attributability and never a merge
+decision. Table~\ref{tab:reuse} summarises what VSLA reuses and what it adds.
+
+\paragraph{Organization.}
+Section~\ref{sec:prelim} fixes notation and recalls the primitives we use. Section~\ref{sec:model} gives the
+system and adversarial model. Section~\ref{sec:framework} defines the framework, the signed objects and the
+verification procedure. Section~\ref{sec:security} contains the security definitions, theorems and limits, and maps
+the framework's threat catalogue onto them. Sections~\ref{sec:impl} and~\ref{sec:eval} describe the implementation and the
+planned evaluation, and Section~\ref{sec:discussion} discusses limitations and open problems.
+
+% =====================================================================
+\section{Preliminaries}\label{sec:prelim}
+% =====================================================================
+
+\paragraph{Notation.}
+We write $\lambda$ for the security parameter. A function is \emph{negligible} if it vanishes faster
+than the inverse of every polynomial in $\lambda$, and an algorithm is \emph{efficient} if it runs in probabilistic
+polynomial time. We write $x \getsr S$ for sampling $x$ uniformly from a finite set $S$, and $y \gets A(x)$
+for running a (possibly randomized) algorithm $A$ on input $x$. For a sequence $D = (d_0,\dots,d_{n-1})$
+we write $|D| = n$ and $D[i\!:\!j] = (d_i,\dots,d_{j-1})$. The symbol $\concat$ denotes concatenation of byte strings
+and $\bot$ denotes failure. All of our reductions are explicit, so we state each bound in terms of the
+advantage of an adversary that we construct. In particular we treat the hash function as a fixed,
+unkeyed function and read ``collision resistant'' in the constructive sense of Rogaway~\cite{rogaway06}.
+
+\subsection{Signatures}\label{sec:signatures}
+
+A signature scheme $\Sigma = (\Gen,\Sign,\Vrfy)$ consists of a key generation algorithm $(\pk,\sk) \gets \Gen(1^\lambda)$, a
+signing algorithm $\sigma \gets \Sign(\sk,m)$, and a deterministic verification algorithm $\Vrfy(\pk,m,\sigma)\in\{0,1\}$.
+Correctness requires that honestly generated signatures verify.
+
+\begin{definition}[Existential unforgeability]\label{def:eufcma}
+For a signature scheme $\Sigma$ and an adversary $\calA$, consider
+the game in which the challenger samples $(\pk,\sk)\gets\Gen(1^\lambda)$ and gives $\pk$ to $\calA$; the adversary
+adaptively queries messages $m_i$ and receives $\Sign(\sk,m_i)$; and $\calA$ outputs $(m^*,\sigma^*)$. The adversary
+wins if $\Vrfy(\pk,m^*,\sigma^*)=1$ and $m^*$ was never queried. We write $\Adveuf(\calA)$ for the probability that $\calA$
+wins, and say that $\Sigma$ is \emph{existentially unforgeable under chosen-message attack} (EUF-CMA)~\cite{gmr88}
+if this advantage is negligible for every efficient $\calA$.
+\end{definition}
+
+VSLA is instantiated with Ed25519~\cite{ed25519,rfc8032}, which is EUF-CMA in the random oracle
+model and, with strict verification, strongly unforgeable~\cite{bcjz21}.
+
+\subsection{Hash Functions and Merkle Trees}\label{sec:hash}
+
+Let $H:\{0,1\}^*\to\{0,1\}^{256}$ be a hash function (SHA-256 in the instantiation). For an adversary $\calB$
+we write $\Advcr(\calB)$ for the probability that $\calB$ outputs $x\neq x'$ with $H(x)=H(x')$.
+
+We use the Merkle tree hash of RFC~6962~\cite{rfc6962,merkle87}. For a sequence $D$ of byte strings,
+$\MTH(()) = H(\varepsilon)$, $\MTH((d)) = H(\code{0x00}\concat d)$, and for $n=|D|>1$,
+\[
+\MTH(D) \;=\; H\bigl(\code{0x01}\concat\MTH(D[0\!:\!k])\concat\MTH(D[k\!:\!n])\bigr),
+\]
+where $k$ is the largest power of two smaller than $n$. A \emph{commitment} to $D$ is the pair $(\MTH(D),|D|)$.
+An \emph{inclusion proof} for index $i$ is the list of sibling hashes on the path from leaf $i$ to the root, and
+we write $\VrfyIncl(\rho,n,i,d,\pi)\in\{0,1\}$ for its verification.
+
+\begin{lemma}[Merkle binding]\label{lem:merkle}
+There is an efficient algorithm that, given either \textup{(a)} two sequences
+$D\neq D'$ with $|D|=|D'|$ and $\MTH(D)=\MTH(D')$, or \textup{(b)} values $(\rho,n,i,d,\pi,d',\pi')$ with $d\neq d'$ and
+$\VrfyIncl(\rho,n,i,d,\pi)=\VrfyIncl(\rho,n,i,d',\pi')=1$, outputs a collision for $H$.
+\end{lemma}
+
+\begin{proofsketch}
+For (a), the two trees have the same shape because the shape depends only on $n$.
+Descend from the root along a path to a leaf at which the sequences differ; the first node on that
+path at which the hash inputs differ while the outputs agree is a collision, and such a node exists
+because the roots agree and the leaves do not. Case (b) is the same argument along the single path
+determined by $(n,i)$. The prefixes \code{0x00} and \code{0x01} separate leaves from interior nodes, which is what
+makes the tree hash collision resistant for sequences of different lengths as well~\cite{dghs16}; we do
+not need this, because the length is part of the commitment.
+\end{proofsketch}
+
+\subsection{Canonical Encodings and Signed Envelopes}\label{sec:encodings}
+
+Signed objects in VSLA are JSON values. Let $\calV$ be the set of values permitted by the schema, and
+let $\enc:\calV\to\{0,1\}^*$ be the JSON Canonicalization Scheme of RFC~8785~\cite{rfc8785}, which is injective.
+A verifier decodes \emph{strictly}: it uses a partial function $\dec:\{0,1\}^*\to\calV\cup\{\bot\}$ that rejects duplicate
+keys and that satisfies
+\begin{equation}\label{eq:strict}
+\dec(b)=v\neq\bot \quad\Longrightarrow\quad \enc(v)=b.
+\end{equation}
+It follows that $\dec$ is injective on the byte strings it accepts, and that any two conforming verifiers
+derive the same value from the same signed bytes. Requirement~\eqref{eq:strict} is a property of the parser and
+needs no assumption. We single it out because a lenient parser breaks every argument below that
+passes from ``these bytes were signed'' to ``this value was asserted''.
+
+A signed object is a DSSE envelope~\cite{dsse} $s=(\tau,m,S)$ consisting of a payload type $\tau$, a
+payload $m$, and a list $S$ of pairs $(\keyid,\sigma)$ in which each $\sigma$ is a signature on the pre-authentication
+encoding $\PAE(\tau,m)$. The encoding is length-prefixed and therefore injective on pairs $(\tau,m)$. We
+define the \emph{digest} of an envelope as $d(s)=H(\PAE(\tau,m))$, which does not depend on the signatures.
+VSLA uses four payload types: $\tstmt$ for statements, $\trcpt$ for receipts, $\tledg$ for ledger entries and $\twt$
+for weight attestations.
+
+\begin{lemma}[Type separation]\label{lem:types}
+If $\Vrfy(\pk,\PAE(\tau,m),\sigma)=1$ and $(\tau',m')\neq(\tau,m)$, then $\sigma$ is a
+signature on a message different from $\PAE(\tau',m')$. In particular, in the game of Definition~\ref{def:eufcma},
+signatures obtained on payloads of one type are of no help in forging an envelope of another type.
+\end{lemma}
+
+\begin{remark}[Digests and strong unforgeability]\label{rem:digests}
+If the digest were instead computed over the
+whole envelope, signatures included, then two envelopes with the same payload and different valid
+signatures would have different digests, and every argument below that identifies a statement by its
+digest would require strong unforgeability. Ed25519 with strict verification provides it~\cite{bcjz21};
+computing the digest over $\PAE(\tau,m)$ avoids the dependence.
+\end{remark}
+
+\subsection{Transparency Logs}\label{sec:logs}
+
+A transparency log is an append-only sequence of entries maintained by a log operator that holds a
+signing key. The log periodically signs a \emph{checkpoint} $(n,\rho,t)$, where $\rho$ is the Merkle tree hash of its
+first $n$ entries and $t$ is the log's clock, and it can produce inclusion proofs relative to a checkpoint
+and consistency proofs between two checkpoints~\cite{rfc6962}. We say that a log is \emph{append-only} if, for
+any two checkpoints $(n_1,\rho_1,t_1)$ and $(n_2,\rho_2,t_2)$ that it signs with $n_1\le n_2$, the entries committed by
+the first are a prefix of those committed by the second and $t_1\le t_2$. An honest log is append-only;
+a dishonest one is detected by auditors that exchange checkpoints, under the security notions
+of~\cite{dghs16,cm16}.
+
+\subsection{Attested Execution}\label{sec:attested}
+
+We use a simplified form of the attested-execution abstraction of Pass, Shi and Tram\`er~\cite{pst17}. A
+hardware manufacturer holds a key pair $(\mpk,\msk)$. A host can load a program $\pi$ into an \emph{enclave};
+the enclave's \emph{measurement} is $\mu=H(\pi)$. A running enclave can request a \emph{quote} on a short string $\delta$
+of its choice (the \emph{report data}), and receives $q=\Sign(\msk,(\mu,\delta))$. Anyone can check a quote with
+$\Vrfy(\mpk,(\mu,\delta),q)$. The abstraction provides two properties. \emph{Isolation}: the host learns nothing
+about the enclave's internal state beyond its outputs and cannot alter its execution. \emph{Attestation
+unforgeability}: no efficient adversary can produce a valid quote on $(\mu,\delta)$ unless an enclave with
+measurement $\mu$ requested a quote on $\delta$; we write $\Advatt(\calA)$ for the probability of such a forgery.
+AMD SEV-SNP~\cite{sevsnp} and Intel TDX~\cite{tdx} are intended to realise this abstraction, with
+certificate chains in place of the single key $\mpk$. Side-channel and physical attacks on particular
+hardware are outside the abstraction.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small, >={Stealth[length=5pt]}, party/.style={draw, minimum width=2.0cm, minimum height=0.5cm}]
+  \node[party] (F) at (0,0) {Finder $F$};
+  \node[party] (P) at (5.3,0) {Platform $P$};
+  \node[party] (L) at (9.4,0) {Log};
+  % lifelines
+  \draw[dashed] (F.south) -- (0,-6.6);
+  \draw[dashed] (P.south) -- (5.3,-5.5);
+  \draw[dashed] (L.south) -- (9.4,-5.5);
+  \node[anchor=east, align=right] at (-0.25,-0.75) {run agents;\\ $s \gets \Attest(\skF,D)$};
+  \draw[->] (0,-1.5) -- node[above]{report, statement $s$} (5.3,-1.5);
+  \node[anchor=west, align=left] at (5.55,-2.05) {$\Verify(\Pi_P,s;\,\cdot)$;\\ $\Run(c_r,t,\cmd)$};
+  \draw[->] (5.3,-3.05) -- node[above]{receipt body} (9.4,-3.05);
+  \draw[<-] (5.3,-3.65) -- node[above]{anchor} (9.4,-3.65);
+  \draw[<-] (0,-4.25) -- node[above]{receipt $R$} (5.3,-4.25);
+  \draw[<-] (0,-5.15) -- node[above]{countersigned entry $e$ (at close)} (5.3,-5.15);
+  \node[anchor=east, align=right] at (-0.25,-5.65) {append $e$\\ to ledger $\Lambda$};
+  \node[party] (V) at (5.3,-7.2) {Verifier $V$};
+  \draw[->] (0,-6.6) -- node[above]{$s,\,R,\,\Lambda$} (3.5,-6.6) |- (V.west);
+  \node at (5.3,-7.8) {$(\ell,\rec)\gets\Verify(\Pi_V,s;\,R,\Lambda,\dots)$};
+\end{tikzpicture}
+\caption{Message flow for one disclosure. The platform is itself a verifier (with its own policy $\Pi_P$); a third
+party $V$ evaluates the same statement later from the receipt and the ledger.}\label{fig:flow}
+\end{figure}
+
+% =====================================================================
+\section{System and Adversarial Model}\label{sec:model}
+% =====================================================================
+
+\subsection{Parties}\label{sec:parties}
+
+A \emph{finder} is an automated pipeline run by an operator: one or more models, a \emph{harness} (the
+orchestrating code, which also records the transcript), and a sandbox in which tests are executed.
+The finder holds a signing key pair $(\pkF,\skF)$. A \emph{platform} $P$ operates the disclosure channel that a
+codebase declares to be authoritative. It holds a key pair $(\pkP,\skP)$, receives statements, re-executes
+reproductions, issues receipts and, when a case closes, countersigns a ledger entry. A \emph{countersigner}
+is a maintainer or platform that closes cases; every countersigning key belongs to an \emph{operator}, and
+one operator may hold several keys. A \emph{verifier} $V$ is any party that evaluates a statement: the
+receiving platform itself, a coordinator such as a CERT or a CNA, or a downstream consumer.
+The remaining parties are \emph{transparency logs}, \emph{attestation roots} (hardware manufacturers, or the two
+operators of a split deployment) and \emph{model providers} that sign attestations of released weights.
+One operator may play several roles; in particular a single operator may run both a finder and a
+platform. Figure~\ref{fig:flow} shows the message flow.
+
+\paragraph{Policy.}
+A verifier's trust is expressed entirely by its \emph{policy} $\Pi$, which it assembles out of band. The
+policy contains: a set $K_F$ of pinned finder keys with validity windows; a map $\Chan$ from repositories
+to their authoritative channel and a map $K_P$ from channels to platform keys; a map $K_C$ from
+pinned countersigning keys to operator identifiers; pinned log keys $K_L$; pinned attestation roots
+$K_R$ and provider keys $K_W$ for weight attestations; \emph{expectations} $E$, a map from harness names and
+versions to digests; an \emph{allowlist} $A$ of triples (environment type, measurement, harness); the set
+of revocations known to the verifier; a per-repository package name used by the coverage check;
+and numeric floors for the trust score. A check is \emph{external} if its outcome depends on $\Pi$ or on the
+verifier's own execution, and \emph{structural} otherwise.
+
+\subsection{Code, Tests and Execution}\label{sec:execution}
+
+A codebase is a set of revisions. A revision is a file tree $c$ identified by a revision identifier $r=\id(c)$,
+in practice a git commit hash. A \emph{reproduction} is a pair $(t,\cmd)$ of a test file and a command. A
+sandbox exposes a randomized algorithm
+\[
+(x,\rep)\;\gets\;\Run(c,t,\cmd),
+\]
+which checks out $c$, adds $t$, runs $\cmd$, and returns the exit code $x$ and the test runner's structured
+report $\rep$. Two deterministic functions interpret the result. The \emph{classifier} $\Cl(x,\rep)$ outputs $\af$
+(``assertion failure'') if at least one collected test failed by assertion and there was no collection,
+import, fixture or timeout error, and outputs another symbol otherwise. The \emph{coverage predicate}
+$\Cov(\rep,\pkg)$ holds if the test imported or covered the package $\pkg$. We write $\Cl(x,\rep)=\ok$ when
+every collected test passed and $x=0$. A \emph{control} $\kappa$ for a revision $c$ is either the identifier of a
+reference revision or the digest of a diff (a candidate fix); we write $c_\kappa$ for the reference revision in
+the first case and for $c$ with the diff applied in the second.
+
+\begin{definition}[Reproduction event]\label{def:repro}
+We say that a party $X$ \emph{reproduced} $(r,h_t,\cmd)$ with respect
+to $\pkg$ and a control $\kappa$ if $X$ executed $\Run(c,t,\cmd)$ in its own sandbox for some $c$ and $t$ with $\id(c)=r$
+and $H(t)=h_t$, and the result satisfied $\Cl(x,\rep)=\af$ and $\Cov(\rep,\pkg)$; and $X$ also executed
+$\Run(c_\kappa,t,\cmd)$ with the same $t$, and that result satisfied $\Cl=\ok$.
+\end{definition}
+
+Two features of this model deserve emphasis. First, the test $t$ and the control $\kappa$ are chosen by
+the finder and may be adversarial, and the report $\rep$ is written by the process in which $t$ runs. We therefore make no
+assumption about the relation between the output of $\Run$ and the semantics of $c$: for an adversarial
+test, the output is whatever the adversary wants it to be. What a reproduction event establishes is
+that an execution took place on $X$'s machine with a particular result. Second, the notion of a ``real''
+vulnerability does not appear in the model. We write $\Vuln$ for an arbitrary predicate on revisions
+and reports that represents ground truth, and none of our guarantees refers to it; Proposition~\ref{prop:validity}
+explains why none can.
+
+\subsection{Adversary and Trust Assumptions}\label{sec:adversary}
+
+The adversary $\calA$ is efficient, controls the network, and statically corrupts a set of parties whose keys
+it learns. Each theorem states which parties may be corrupt. Honest parties have accurate clocks; a
+corrupt party may write any time into an object it signs. We use the following assumptions, and
+each theorem names the ones it needs.
+
+\begin{assumption}[Signatures]\label{ass:sig}
+The signature scheme $\Sigma$ is EUF-CMA (Definition~\ref{def:eufcma}).
+\end{assumption}
+
+\begin{assumption}[Hashing]\label{ass:hash}
+The hash function $H$ is collision resistant, and so is the revision
+identifier $\id$.
+\end{assumption}
+
+\begin{assumption}[Authentic policy]\label{ass:policy}
+Every key in the verifier's policy belongs to the party that
+the policy names, and every expectation and allowlist entry was obtained through a channel that
+the finder does not control.
+\end{assumption}
+
+\begin{assumption}[Sandbox isolation]\label{ass:sandbox}
+Executing $\Run$ on adversarially chosen inputs reveals nothing
+about the executing party's keys, tokens, database or other cases, and changes no state outside the
+sandbox.
+\end{assumption}
+
+\begin{assumption}[Attestation roots]\label{ass:roots}
+For a hardware environment, the attested-execution abstraction of Section~\ref{sec:attested} holds for the pinned root. For a two-operator environment, at least one of the
+two pinned operators is honest.
+\end{assumption}
+
+\begin{assumption}[Transparency log]\label{ass:log}
+Every pinned transparency log is append-only and has an
+accurate clock.
+\end{assumption}
+
+\begin{remark}[On the assumptions]\label{rem:assumptions}
+Assumptions~\ref{ass:sig} and~\ref{ass:hash} are standard, with one caveat: git
+repositories that still use SHA-1 object names do not satisfy Assumption~\ref{ass:hash} in the strict sense,
+and a statement about such a repository should additionally carry a SHA-256 digest of the tree.
+Assumption~\ref{ass:policy} is where all trust enters; a verifier that pins nothing learns nothing. Assumption~\ref{ass:sandbox}
+is a systems assumption and the largest exposure in the design, since level~2 \emph{requires} a platform to
+execute a test written by a party with which it has no history. The specification states isolation
+requirements (no network egress; no access to keys, tokens, the database or other cases; resource
+caps; a distinct principal; VM isolation in production; the isolation class written into every receipt)
+and admission control on what an unknown identity can cause the platform to execute. A platform
+that runs a process-level sandbox in production does not satisfy the assumption. Assumptions~\ref{ass:roots}
+and~\ref{ass:log} are needed only for level~3 and for anchored receipts and outcome commitments respectively.
+\end{remark}
+
+\subsection{Three Kinds of Guarantee}\label{sec:guarantees}
+
+A threat catalogue is only useful if it says what the defence achieves. We distinguish three outcomes.
+Fix a verifier with policy $\Pi$. An execution of the system with an adversary produces a sequence of
+\emph{verification events} $(s,\aux,\ell)$, in which the verifier evaluated statement $s$ with auxiliary input $\aux$
+and output level $\ell$. A \emph{threat} $T$ is specified by a predicate $\Bad_T$ on an execution and a verification
+event.
+
+\begin{definition}[Defeated]\label{def:defeated}
+Level $\ell$ \emph{defeats} threat $T$, under a set of assumptions and for a class of
+corruptions, if for every efficient adversary in the class the probability that the execution contains a
+verification event with output at least $\ell$ for which $\Bad_T$ holds is negligible.
+\end{definition}
+
+\begin{definition}[Recorded]\label{def:recorded}
+Level $\ell$ \emph{records} threat $T$ if there is a role (finder, platform or countersigner) and an efficiently recognisable class $\calW_T$ of assertions such that the following two properties
+hold.
+\begin{itemize}
+\item \emph{Non-repudiation.} Whenever a verification event has output at least $\ell$ and $\Bad_T$ holds, the
+verifier's record contains a payload $(\tau,m)$ and a signature on $\PAE(\tau,m)$ that is valid under a
+key pinned in $\Pi$ for that role, such that $\dec(m)$ contains an assertion in $\calW_T$ that is false in
+the execution.
+\item \emph{Non-frameability.} For every honest key holder, the probability that the verifier's record
+contains a valid signature under its key on a payload that it did not sign is negligible.
+\end{itemize}
+\end{definition}
+
+\noindent Honest parties sign only true assertions, so the evidence identifies a corrupted party, and the evidence
+is transferable because it is a signature. Recording is weaker than detection. The verifier does not
+learn that $\Bad_T$ occurred; it holds a signed assertion that will convict its signer if the assertion is
+later shown to be false by other means. This is accountability in the sense of~\cite{ktv10}.
+
+\begin{definition}[Mitigated]\label{def:mitigated}
+Level $\ell$ \emph{mitigates} threat $T$ if it neither defeats nor records $T$ but
+imposes an identified cost on the attack or restricts the conditions under which it succeeds.
+\end{definition}
+
+\noindent We do not attempt a formal cost model, and a claim of mitigation in this paper is always accompanied
+by a description of the residual attack. An earlier draft of this work used ``defeated'' for threats
+that are only mitigated or recorded. The definitions above are meant to make that error harder to
+repeat.
+
+% =====================================================================
+\section{The VSLA Framework}\label{sec:framework}
+% =====================================================================
+
+\subsection{Pillars, Levels and Tracks}\label{sec:pillars}
+
+\paragraph{Pillars.}
+Three questions are asked of every disclosure, and each pillar answers one. \emph{Evidence}:
+is the bug reproducible, and would it be reproducible for anyone who looked? Its material is the
+executable reproduction, the transcript commitment and the model bill of materials. \emph{Identity}: who
+says so, and what is their record? Its material is the finder key, the operator, the authorisation basis,
+the authoritative channel and the trust ledger. \emph{Environment}: could anyone, including the operator,
+have tampered with the finder? Its material is the serving mode of each model, the measured
+harness, attested weights, and an enclave or a two-operator split.
+
+\paragraph{Levels.}
+Each level is a floor: it includes the requirements of every lower level. Table~\ref{tab:levels} summarises
+the requirements.
+\begin{itemize}
+\item \Lzero{} (\emph{Unattested}) is everything that exists today: an email, an issue, a scanner dump. Its trust
+is whatever trust is already placed in the sender. A report written by a human researcher is
+\Lzero{} by definition, and a platform's policy must not route it below machine-generated \Lone{} or \Ltwo{}
+disclosures on the strength of the level alone. The level grades machine evidence, not people.
+\item \Lone{} (\emph{Attested}): the finder signed a complete, reproducible account of what it did.
+\item \Ltwo{} (\emph{Trusted}): an authoritative platform received the disclosure and re-checked it, and the
+finder has a countersigned record that clears a floor.
+\item \Lthree{} (\emph{Hardened}): the finder ran in an environment that no one, including its operator, could
+reach into.
+\end{itemize}
+
+\paragraph{Tracks.}
+A disclosure makes two claims that are verified differently: \emph{this bug is real} and \emph{this fix
+is correct}. VSLA keeps them on a \emph{Finding} track and a \emph{Patch} track that share one scale, so that
+a receiver can report ``Finding \Ltwo, Patch \Lone'' and mean something precise. Ledgers are kept per
+track, so precision on findings buys no trust on patches. On the Patch track, \Lone{} requires that the
+diff applied, that the reproduction passed and that the project suite passed, all executed by code in
+a clean checkout, with the files touched and a computed \emph{scope} in the statement. \Ltwo{} requires that
+the receiving platform re-ran all three; that it ran its own adversarial review, over the diff, the
+source it changes and the runner's structured result for the platform's own runs, on model families
+that the MBOM does not declare; and that it computed the scope to be source-only. The platform
+derives each family from the provider and model name against its own table and does not rely on
+the finder's label. Below level~3 the patcher's models are the finder's declaration, so the platform
+uses two reviewers of mutually distinct families, of which a mislabelled patcher can match at most
+one, and the receipt names each reviewer's provider, model and version. Text that the finder wrote
+(the report, and whatever the test prints) reaches a reviewer as untrusted data or not at all. A
+review asserted by the finder satisfies nothing. A diff that
+touches build scripts, CI configuration, fixtures, binaries, manifests or release tooling is capped at
+\Lone{} regardless of the review, because that is where real supply-chain compromises have landed.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}>{\bfseries}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}@{}}
+\toprule
+ & \textbf{\Lone{} Attested} & \textbf{\Ltwo{} Trusted} & \textbf{\Lthree{} Hardened}\\
+\midrule
+Evidence & reproduction executed by code at the subject revision, failing by assertion; MBOM; transcript commitment with measurement and verification leaves
+ & receiver re-executed the reproduction in its own sandbox, with its own classifier, coverage check and passing control run; on the Patch track, its own re-run, review and scope computation
+ & reproduction executed in the measured sandbox that the quote binds\\
+\addlinespace
+Identity & signature under a pinned finder key; operator; authorisation basis
+ & authoritative channel; receipt under the platform key the statement names; ledger clears the floor
+ & co-signature under a key generated inside the attested environment\\
+\addlinespace
+Environment & serving mode declared for every model; harness measured in the first leaf
+ & harness digest matches the receiver's expectation
+ & quote binds key, harness, weights and sandbox; measurement allowlisted; weights match provider attestations; no API-served model\\
+\bottomrule
+\end{tabular}
+\caption{Requirements by pillar and level. A level is granted only when every pillar meets it. The
+apportionment of checks among pillars follows the specification; because the verified level is a minimum over
+pillars, the results of Section~\ref{sec:security} depend only on the conjunction of the checks at each level.}\label{tab:levels}
+\end{table}
+
+\paragraph{Where the analogy with SLSA breaks.}
+SLSA Build \Lthree{} provenance is non-forgeable because a
+\emph{third party}, the hosted build platform, holds the signing key away from the producer. VSLA \Ltwo{} is a
+receiver-side property with no analogue in SLSA: the consumer re-executes and countersigns. VSLA
+\Lthree{} keeps the key in hardware that the \emph{producer} operates. The analogue of the trusted builder would
+be a third-party platform that hosts finders and holds their keys; this version of VSLA does not
+define such an environment type, and a reader who imports the guarantee of SLSA Build \Lthree{} into
+VSLA \Lthree{} will over-trust it.
+
+\subsection{Syntax}\label{sec:syntax}
+
+\begin{definition}[Disclosure attestation scheme]\label{def:scheme}
+A \emph{disclosure attestation scheme} consists of four
+algorithms.
+\begin{itemize}
+\item $\Attest(\skF,D)\to s$. Given a finder signing key and a \emph{disclosure record} $D$, output a statement
+$s$, an envelope of type $\tstmt$ with payload $\enc(D)$.
+\item $\Receive(\skP,\Pi_P,s,\aux)\to R$. Given a platform signing key, the platform's policy, a statement
+and auxiliary input (the report and access to the repository), re-execute the reproduction and
+output a receipt $R$, an envelope of type $\trcpt$.
+\item $\Countersign(\sk_O,\entry)\to e$. Given a countersigner's key and the fields of a ledger entry,
+output a countersigned entry $e$, an envelope of type $\tledg$.
+\item $\Verify(\Pi,s;\aux)\to(\ell,\rec)$. Given a policy, a statement and auxiliary input (any subset
+of: the report, the transcript leaves, the repository, a receipt, a ledger, outcome-log views, a
+quote and weight attestations), output a verified level $\ell\in\{0,1,2,3\}$, the pillar levels
+$(\ell_E,\ell_I,\ell_N)$ and a verification record.
+\end{itemize}
+\emph{Correctness} requires that a statement produced honestly at level $\ell$, by a finder that satisfies the
+requirements of Table~\ref{tab:levels} up to $\ell$, verifies at level $\ell$ under any policy that pins the relevant keys and
+expectations, when the auxiliary input is complete.
+\end{definition}
+
+\subsection{The Statement}\label{sec:statement}
+
+A statement is an in-toto Statement v1~\cite{intoto} in a DSSE envelope with predicate type \url{https://vsla.dev/provenance/v1}. Its design rule is that \emph{digests go in and bodies stay out}: the statement
+commits to the transcript, the proof of concept, the diff and the test output by digest and carries
+none of their text. The disclosure record $D$ has the following components.
+
+\begin{description}[font=\normalfont\itshape, leftmargin=1.5em, labelsep=0.4em, itemsep=2pt, topsep=4pt]
+\item[Track and claimed level.] $\trk\in\{\code{finding},\code{patch}\}$ and $\ell_c\in\{1,2,3\}$.
+\item[Subject.] The pair $(h_{\rep},r)$ of a digest of the report fields that describe the bug (excluding contact and
+credit) and the revision identifier, which the reproduction's revision must equal. A Patch-track
+statement adds the digest of the diff. The subject identifies this report. It is not a deduplication
+key, since two finders describe one bug differently.
+\item[Authorisation.] The basis on which the finder was entitled to test the code (ownership, a published
+programme scope, a written engagement, a safe-harbour policy) and a reference to it. VSLA
+records this field and cannot enforce it.
+\item[Model bill of materials.] For every model that produced or filtered content on the path to the finding:
+role, provider, name, family, version, serving mode in $\{\code{self-hosted},\code{api}\}$, and, for a self-hosted
+model, either a digest of the loaded weight bytes (with the provider's signed attestation, when
+one exists) or the explicit value \code{unmeasured}. A digest of the model's \emph{name} is a schema violation.
+Omitting a model that took part voids the statement. The MBOM is a traceability device: when
+a model turns out to be bad, it answers which disclosures that model touched, exactly as an
+SBOM answers which builds used a vulnerable library. It is not a detector. The MBOM may
+also list the \emph{components} that the harness loads (skills, MCP servers, plugins and tools), each
+with a version or digest and its source; this agent bill of materials is recommended at level~1
+and required at level~3.
+\item[Transcript commitment.] The pair $(\rho_T,n_T)=(\MTH(T),|T|)$ for the transcript $T$, a sequence whose
+leaves are the canonical encodings of one model turn, one tool call, one verification step, the
+load of one component, or the initial measurement of harness and sandbox. Leaf~0 must be the measurement, and some
+verification leaf must agree with the reproduction section.
+\item[Reproduction.] The test digest $h_t$; the command or its digest; the expected and observed exit codes;
+the revision executed against; the sandbox backend, isolation class and digest; the output digest;
+start and end times; the executor, which must be \code{code}; the classification, which must be $\af$;
+the control $\kappa$ at which the unchanged test is to pass; and optionally the revision that introduced
+the bug, when the finder bisected it.
+On the Patch track, also the results of applying the diff and running the suite, the files touched
+and the scope.
+\item[Environment.] The type (\code{sev-snp}, \code{tdx}, \code{nitro}, \code{two-operator}, or the reference type \code{signed-quote}),
+the measurement, what it covers, the quote, the root of trust and the enclave key $\ek$.
+\item[Channel.] The disclosure channel to which the statement is addressed, which determines the platform
+key under which a receipt for this statement counts.
+\item[Profile.] In the \code{embargoed} profile the test path, the command and the files touched appear as
+commitments, and the repository name may too. In the \code{published} profile they appear in the
+clear, and the receipt's command digest allows a third party to match the two.
+\end{description}
+
+\subsection{The Receipt}\label{sec:receipt}
+
+The platform's countersignature is a separate envelope of type $\trcpt$ and not an additional signature
+on the statement, so that the finder's payload is never modified after it is signed. The receipt body
+contains the statement digest $d(s)$; the channel; the time $t_R$; the platform's own re-execution result,
+consisting of a status in $\{\code{matched},\code{mismatched},\code{environment-error},\code{timeout},\code{not-attempted}\}$,
+the revision it ran at, its own classification, whether the test loaded the subject package and how
+that was decided, the result of its control run, and the sandbox backend and isolation class (for a
+device, a named emulator or hardware-in-the-loop testbed); on the Patch track, its own review, with
+each reviewer's provider, model and version, and the scope it computed; and optionally an \emph{anchor}. A receipt is issued once per case, so a finder
+always holds proof of receipt, and a negative receipt is what it disputes.
+
+An anchor takes one of two forms. A \emph{log-inclusion} anchor is a transparency log's signed checkpoint
+together with an inclusion proof for the receipt body as a leaf; this is the form that Rekor~\cite{sigstore}
+and SCITT~\cite{scitt} provide. A \emph{signed-timestamp} anchor is a pinned key's signature over the receipt
+digest and a time. The second proves that the receipt existed by that time on one more key's word
+and proves nothing about append-only behaviour. A verifier that will act on another platform's
+receipt runs with the anchor \emph{required}; in that mode only log inclusion satisfies it unless the policy
+opts into timestamps, and an unanchored receipt fails and is not read for evidence.
+
+\subsection{The Trust Ledger}\label{sec:ledger}
+
+A ledger $\Lambda$ is an append-only Merkle log whose leaves are the canonical bytes of countersigned
+entries. A finder keeps one ledger per track. An entry names the finder key, the statement digest,
+the platform, the track, an \emph{outcome}, the claimed and verified levels, a time $t_e$ written by the
+countersigner, and a signed reason on every negative outcome. Outcomes fall into five classes:
+\begin{itemize}
+\item \emph{positive}: \code{accepted}, meaning that the maintainer or its authoritative agent accepted the
+outcome (the fix merged, the advisory issued), and not merely that the platform reproduced
+the finding;
+\item \emph{neutral}: \code{duplicate}, \code{withdrawn} and \code{reproduced-unresolved};
+\item \emph{negative}: \code{rejected} and \code{false-positive};
+\item \emph{disqualifying}: a set $\calD$ fixed by the specification that includes \code{retracted} (for instance, a patch
+reverted for cause) and \code{ledger-fork};
+\item \emph{key management}: \code{successor} and \code{revoke}.
+\end{itemize}
+The specification assigns the remaining outcome, \code{non-authoritative-release}, to the negative or
+to the disqualifying class; our analysis does not depend on which.
+
+The finder's operator owns the index of its ledger. It appends entries in the order in which
+it receives them, and no countersigned entry carries a sequence number. (If the closing platform
+assigned sequence numbers, two honest platforms closing cases for the same finder concurrently
+would assign the same number, and the finder's ledger would fork through no fault of its own.)
+Every platform that writes to a ledger keeps a mirror of what it wrote. A platform also keeps, per
+finder key and track, a \emph{consistency state}: the commitment $(\rho,n)$ to the ledger it was last shown and
+the set $S$ of entries that it countersigned itself. Figure~\ref{fig:ledgercheck} gives the ledger check. Inclusion of the
+platform's own entries at any position, as opposed to at a fixed position, is what allows concurrent
+closes at several platforms to coexist.
+
+\paragraph{Outcome commitments.}
+Consistency state lets a platform detect the omission of its own entries
+and of nothing else. To make omission visible to every verifier, a countersigner that signs an entry $e$
+for finder key $\pk$ on track $\trk$ also appends to a transparency log the \emph{outcome commitment}
+$\gamma(e)=(H(\pk),\trk,H(e))$, where $H(e)$ is the digest of the countersigned envelope including its
+signature, and the log assigns it an integration time $\tau(e)$. The commitment names no project, no
+statement and no outcome. A verifier that pins the log obtains a \emph{view} for a set of keys and a track:
+the commitments under those keys and that track, under a signed checkpoint. Commitments are
+optional in this version of the specification, in the way that a receipt's anchor is. A verifier in
+\emph{commitment-required} mode counts only entries whose commitments appear in a view, and dates
+each by $\tau(e)$ in place of $t_e$.
+
+\begin{figure}[t]
+\centering
+\fbox{\begin{minipage}{0.96\textwidth}\small
+\textbf{\textsf{Algorithm}} $\LedgerCheck(\Pi,\st,\pkF,\trk,\Lambda,t^*)$
+\begin{enumerate}[leftmargin=1.6em, itemsep=2pt, topsep=3pt]
+\item \emph{Consistency.} If $\st$ contains $(\rho,n,S)$ for $(\pkF,\trk)$, require $|\Lambda|\ge n$, $\MTH(\Lambda[0\!:\!n])=\rho$, and $S\subseteq\Lambda$.
+Otherwise record a \code{ledger-fork} and fail.
+\item[1a.] \emph{Commitments.} For every outcome-log view supplied under a log key in $K_L$, and for every
+commitment $(H(\pk),\trk,h)$ in it with $\pk\in\Keys(\pkF)$, require an entry $e\in\Lambda$ with $H(e)=h$. Otherwise
+record a \code{ledger-fork} and fail. In commitment-required mode, discard every entry without a commitment
+and replace $t_e$ by $\tau(e)$ below.
+\item \emph{Authenticity.} Discard every entry that fails strict decoding, is not of type $\tledg$, or does not carry a
+signature valid under a key $k\in K_C$ that is within its validity window at $t^*$. For a surviving entry $e$,
+let $\op(e)=K_C(k)$.
+\item \emph{Binding.} Let $\Keys(\pkF)$ be the set of keys reachable from $\pkF$ by following, backwards, \code{successor}
+entries in $\Lambda$ that are signed by both the old key and the new key. Discard every entry whose finder
+key is not in $\Keys(\pkF)$ or whose track is not $\trk$.
+\item \emph{Window.} If a surviving entry has an outcome in $\calD$, fail, whatever its age and whatever follows it. Let the \emph{counted} entries be the surviving
+entries with a positive or negative outcome, and let $\calE$ be the $W$ most recent of them by countersigned
+time $t_e$, with ties broken by entry digest.
+\item \emph{Score.} Compute $\score(\calE,t^*)$ as in Section~\ref{sec:score}. Pass if and only if $\score\ge\theta$, $n\ge\nmin$, $m\ge\mmin$
+and $\age\ge\gmin$.
+\item \emph{Update.} Set the stored commitment for $(\pkF,\trk)$ to $(\MTH(\Lambda),|\Lambda|)$.
+\end{enumerate}
+\end{minipage}}
+\caption{The ledger check performed by a verifier that keeps consistency state $\st$. The defaults are $W=50$,
+$\theta=0.60$, $\nmin=5$, $\mmin=2$ and $\gmin=30$ days.}\label{fig:ledgercheck}
+\end{figure}
+
+\subsection{Environment and Key Lifecycle}\label{sec:environment}
+
+\paragraph{Environment.}
+A quote binds four things: the enclave key $\ek$, the harness digest, every weight
+digest and the sandbox digest. The verifier derives these from the statement, forms the canonical
+\emph{binding body} $\beta=\enc(\ek,h_{\mathit{har}},(h_w)_w,h_{\mathit{sb}})$, and asks the adapter for the stated environment type
+whether the quote binds exactly $\beta$. The enclave key is taken from the verified quote and from
+nowhere else; pinning it in the verifier's keyring would invert attestation. For SEV-SNP and TDX
+the binding is carried in the report data, which holds $H(\beta)$, because the launch measurement of a
+confidential VM covers the guest image and not the weights that are loaded after boot. A reference
+measurement without a reproducible guest image means only that \emph{some} VM ran under the hardware.
+A two-operator quote must be co-signed under two \emph{distinct} pinned roots; one root listed twice is
+one operator. The reference adapter \code{signed-quote} proves only that a pinned root key signed the
+binding body, and it is never allowlisted in production.
+
+The two hardened environments make different trust statements, and a verifier records which
+one it accepted. A hardware TEE says ``not the operator'', at the price of trusting the chip vendor.
+A two-operator split, in which secrets are shared across two independently owned hosts with a 2-of-2
+signing group and cross-checked logs, says ``neither of two operators alone''.
+
+\paragraph{Keys.}
+A finder key is rotated by a \code{successor} entry signed by the old key and the new key, and a
+verifier follows the chain backwards from the pinned current key, so that outcomes earned under
+the old key count for the new one. A key is revoked by a \code{revoke} entry signed by the operator; a
+statement fails if the revocation is not after the evaluation instant defined below. Pinned keys carry
+validity windows, judged at the same instant.
+
+\subsection{Verification}\label{sec:verification}
+
+Figure~\ref{fig:verify} gives the verification procedure. The specification numbers its individual checks E1--E8,
+I1--I5 and N1--N3; we group them by pillar and level, which is all that the analysis requires. The
+procedure is designed to satisfy six requirements.
+
+\begin{requirement}[Totality]\label{req:totality}
+A missing or malformed input fails the check that needs it and never
+raises an error. Consequently a coordinator that holds the statement but not the code obtains
+Evidence level~1, and a verifier without expectations obtains Environment level~1. These are the
+honest answers.
+\end{requirement}
+
+\begin{requirement}[One evaluation instant]\label{req:instant}
+Every time-dependent check (key validity windows,
+revocations, and the decay terms of the trust score) is judged at a single instant $t^*$: the anchor's
+time when the receipt is anchored, the receipt's time otherwise, and the verifier's clock failing both.
+No check is judged at a time written by the party being checked.
+\end{requirement}
+
+\begin{requirement}[No self-report]\label{req:selfreport}
+A value reported by the finder never substitutes for an input.
+In particular the finder's own summary of its history is not a ledger.
+\end{requirement}
+
+\begin{requirement}[Bound countersignatures]\label{req:bound}
+A countersignature counts only under the key to
+which the statement binds itself. A receipt counts only under $K_P(D.\mathit{ch})$, and its contents are read
+only after that signature has been verified.
+\end{requirement}
+
+\begin{requirement}[Local re-execution]\label{req:local}
+A verifier that holds the code re-executes the reproduction
+itself at the subject revision. A platform's receipt is evidence for a third party and is not a substitute
+for the verifier's own run.
+\end{requirement}
+
+\begin{requirement}[Complete records]\label{req:records}
+The claimed level and the result of every check, marked
+external or structural, are written to the verifier's audit log and, for a platform, into the ledger
+entry it eventually countersigns.
+\end{requirement}
+
+\begin{observation}[Structural checks do not separate levels]\label{obs:structural}
+Let $\chi$ be a check whose outcome depends
+only on the statement and on auxiliary input supplied by the finder, and suppose that honestly
+generated statements satisfy $\chi$. Then a corrupt finder that holds a pinned key can satisfy $\chi$ for a
+statement with an arbitrary subject and reproduction: it generates the statement as an honest finder
+would, from fabricated inputs, and evaluates $\chi$ itself before submitting. A level whose additional
+checks are all structural is therefore reachable by every corrupt finder that can reach the level below.
+\end{observation}
+
+\noindent Two examples from earlier drafts illustrate the observation. Comparing the finder's harness digest
+against the finder's own first leaf is structural, and so is comparing the finder's weight digest against
+the finder's own copy of a provider attestation that is not checked under a pinned provider key.
+Both were replaced by the external checks 2(N) and 3(N) of Figure~\ref{fig:verify}.
+
+\begin{figure}[p]
+\centering
+\fbox{\begin{minipage}{0.96\textwidth}\small
+\textbf{\textsf{Algorithm}} $\Verify(\Pi,s;\aux)$, where $s=(\tstmt,m,S)$ and $\aux$ may contain the report, the leaves $T$, the
+repository, a receipt $R$, a ledger $\Lambda$, a quote $q$ and weight attestations.
+\begin{enumerate}[leftmargin=1.6em, itemsep=3pt, topsep=3pt, start=0]
+\item \emph{Parse.} Let $D=\dec(m)$. If $D=\bot$ or $D$ violates the schema, return level~0. Let $\pkP=K_P(D.\mathit{ch})$.
+Determine $t^*$ as in Requirement~\ref{req:instant}.
+\item \emph{Level-1 checks.}
+  \begin{enumerate}[label=(\Alph*), leftmargin=2.2em, itemsep=1pt, topsep=2pt]
+  \item[(I)] $S$ contains a signature on $\PAE(\tstmt,m)$ valid under some $\pkF\in K_F$ that is within its validity
+  window and not revoked at $t^*$; $d(s)$ has not been accepted before; $D$'s subject matches the report
+  and names an operator and an authorisation basis.
+  \item[(E)] The MBOM is well formed. The reproduction has executor \code{code}, classification $\af$, matching
+  expected and observed exit codes, and revision equal to the subject revision. If $T$ is supplied:
+  $(\MTH(T),|T|)=(\rho_T,n_T)$, leaf~0 is a measurement leaf, and some verification leaf agrees with the
+  reproduction section.
+  \item[(N)] Every model declares a serving mode, and the harness is measured in leaf~0.
+  \end{enumerate}
+\item \emph{Level-2 checks.}
+  \begin{enumerate}[leftmargin=2.2em, itemsep=1pt, topsep=2pt]
+  \item[(I)] $D.\mathit{ch}=\Chan(\text{repository})$. $R$ is of type $\trcpt$, carries a signature valid under $\pkP$, and
+  contains $d(s)$. If the policy requires an anchor, $R$ carries a valid anchor under $K_L$.
+  $\LedgerCheck(\Pi,\st,\pkF,D.\trk,\Lambda,t^*)$ passes.
+  \item[(E)] \emph{Local mode} (the verifier holds the code): the verifier obtains $t$ with $H(t)=h_t$, runs $\Run(c_r,t,\cmd)$
+  in its own sandbox, and requires $\Cl=\af$ and $\Cov$ for the package its own configuration names; it runs
+  $\Run(c_\kappa,t,\cmd)$ for the control $\kappa$ in $D$ and requires $\Cl=\ok$.
+  \emph{Third-party mode}: only if the receipt check in (I) passed, require that $R$ reports status \code{matched},
+  the subject revision, classification $\af$, a positive coverage check, a passing control run, and an
+  isolation class that the policy accepts. On the Patch track, the same for applying the diff, the
+  reproduction and the suite; approving reviews by named reviewers whose families, as the receiver
+  derives them, the MBOM does not declare (two of mutually distinct families unless the patcher's
+  models are attested); and scope \code{source-only}, each computed by the receiver.
+  \item[(N)] The harness digest equals the expectation $E(\text{name},\text{version})$.
+  \end{enumerate}
+\item \emph{Level-3 checks.}
+  \begin{enumerate}[leftmargin=2.2em, itemsep=1pt, topsep=2pt]
+  \item[(N)] The adapter for $D$'s environment type accepts $q$ under roots in $K_R$ as binding exactly $\beta$; the
+  triple (type, measurement, harness) is in $A$; every model is self-hosted with a measured weight
+  digest that carries a weight attestation valid under $K_W$; a two-operator quote is signed under
+  two distinct pinned roots.
+  \item[(I)] $S$ contains a second signature on $\PAE(\tstmt,m)$, valid under the key $\ek$ output by the quote
+  verification.
+  \item[(E)] The sandbox digest of the reproduction equals the sandbox digest bound by the quote.
+  \end{enumerate}
+\item \emph{Combine.} For each pillar $X\in\{E,I,N\}$ let $\ell_X$ be the largest $j$ such that all $X$-checks at levels
+$1,\dots,j$ passed. Return $\ell=\min(\ell_c,\ell_E,\ell_I,\ell_N)$, the vector $(\ell_E,\ell_I,\ell_N)$ with the basis of $\ell_N$ (for
+instance, that a model is API-served), and the record of every check.
+\end{enumerate}
+\end{minipage}}
+\caption{The verification procedure. Checks that compare against $\Pi$ or against the verifier's own execution
+are external; the remainder are structural.}\label{fig:verify}
+\end{figure}
+
+\paragraph{Reporting.}
+The verified level is a minimum, and a minimum hides which pillar set it. Any API-served
+model caps $\ell_N$ at~2, so most pipelines today share one Environment level whatever their evidence
+and record. The specification therefore requires a verifier to report $\ell$ together with $(\ell_E,\ell_I,\ell_N)$,
+and permits a policy to gate on one pillar. Nothing in Section~\ref{sec:security} depends on the choice: each
+theorem is a statement about the conjunction of checks at a level of one pillar, and the minimum
+only decides which theorems apply.
+
+\subsection{The Trust Score}\label{sec:score}
+
+Within a level, the ledger yields a score that platforms use to rank, route and rate-limit, and that
+sets the floor for \Ltwo. Let $\calE$ be the window of counted entries from step~4 of Figure~\ref{fig:ledgercheck}, and let $n=|\calE|$.
+If $n=0$ the score is $0$. Otherwise let $a$ be the number of \code{accepted} entries in $\calE$ that are not vouches;
+$m$ the number of distinct operators $\op(e)$ over $e\in\calE$, to which a maintainer's vouch contributes its
+operator and nothing else; $o$ the number of entries whose claimed level
+exceeds the verified level (\emph{over-claims}); $\age$ the number of days between the earliest countersigned
+time in $\calE$ and $t^*$; and $r_i$ the age in days of the $i$-th negative entry. Define
+\begin{gather*}
+P=\frac{a}{n},\qquad
+B=\min\Bigl(1,\frac{m}{3}\Bigr),\qquad
+S=\min\Bigl(1,\frac{\age}{90}\Bigr)\cdot\min\Bigl(1,\frac{n}{10}\Bigr),\\
+C=\max\Bigl(0,1-\frac{2o}{n}\Bigr),\qquad
+R=\exp\Bigl(-\frac{\alpha}{\max(1,n/10)}\sum\nolimits_i e^{-r_i/30}\Bigr),\quad \alpha=\tfrac14,
+\end{gather*}
+and
+\begin{equation}\label{eq:score}
+\score(\calE,t^*)\;=\;
+\begin{cases}
+0 & \text{if } o/n\ge 1/2,\\
+P\cdot\bigl(0.5+0.2\,B+0.2\,S+0.1\,C\bigr)\cdot R & \text{otherwise.}
+\end{cases}
+\end{equation}
+The terms measure precision ($P$), breadth of countersigners ($B$), seasoning ($S$), calibration of
+claimed levels ($C$) and recency of rejections ($R$). The age requirement $\gmin$ of Figure~\ref{fig:ledgercheck} is a gate
+and not a term.
+
+\paragraph{Design rationale.}
+Each feature of~\eqref{eq:score} closes an attack that was demonstrated against an earlier
+version. Neutral outcomes are excluded from the window, so duplicates cannot be farmed from
+public cases and withdrawing a report, which is behaviour a platform wants, is not penalised. The
+recency term sums over all rejections with decay and is a smooth function of the sum, so ten
+rejections in the last month do not score as one, and it divides the sum by $\max(1,n/10)$, so one fresh
+rejection does not sink a long record (an earlier form, $1-\frac12\min(1,\sum_i e^{-r_i/30})$, had both defects).
+A vouch adds a countersigner and never lowers precision. Calibration is steep and becomes disqualifying at half the window, so a finder cannot cheaply
+claim \Lthree{} on every statement. The window is selected by countersigned time, which the finder does
+not choose. A disqualifying outcome is not a term of the score at all: by step~4 of Figure~\ref{fig:ledgercheck} it
+fails the check for as long as the key chain that carries it is presented, so later volume cannot bury
+it. The constants are defaults that make each demonstrated attack fail; none has been fitted to data. Finally, two colluding keys with five accepted entries score $0.5+0.2\cdot\frac23+0.1\approx0.733$
+on the day they are created, which is above the floor; the age gate and the restriction to pinned
+countersigners are intended to close this, and Section~\ref{sec:ledgeranalysis} examines how far they do.
+
+A new finder has no ledger and therefore no \Ltwo. This is intended. It discloses at \Lone{} to platforms
+that accept \Lone{} into a slower lane, collects countersigned outcomes, and crosses the floor in the
+way a contributor earns commit rights. An honest finder that discloses to a single platform has
+one countersigning operator and cannot reach \Ltwo{} there until a maintainer countersigns directly or
+vouches; the specification accepts that cost in preference to counting a platform's own entries twice.
+
+% =====================================================================
+\section{Security Analysis}\label{sec:security}
+% =====================================================================
+
+We now state what a verified level certifies. Throughout, $V$ is an honest verifier with policy $\Pi$ that
+runs the procedure of Figure~\ref{fig:verify}. We give proof sketches; the reductions are standard, and their value
+lies mainly in forcing each statement to say who must be honest.
+
+\subsection{Level 1: Provenance Integrity}\label{sec:l1}
+
+\begin{definition}[Provenance integrity]\label{def:pi}
+Consider the following game between a challenger and an
+adversary $\calA$.
+\begin{enumerate}[itemsep=1pt, topsep=3pt]
+\item The challenger samples $(\pkF,\skF)\gets\Gen(1^\lambda)$ and gives $\pkF$ to $\calA$.
+\item $\calA$ adaptively submits pairs $(\tau,m)$ and receives $\Sign(\skF,\PAE(\tau,m))$.
+\item $\calA$ outputs a policy $\Pi$ with $\pkF\in K_F$, a statement $s^*=(\tstmt,m^*,S^*)$ and auxiliary input
+$\aux^*$.
+\end{enumerate}
+The adversary wins if $\Verify(\Pi,s^*;\aux^*)$ outputs a level $\ell\ge1$, the verification record names $\pkF$ as
+the signer, and $(\tstmt,m^*)$ was never submitted in step~2. We write $\Advpi(\calA)$ for the probability
+that $\calA$ wins.
+\end{definition}
+
+The game is deliberately generous to the adversary. It chooses every other key in the system and
+the rest of the policy, and the signing oracle answers queries of every payload type, which models
+the finder's signatures on receipts, on \code{successor} entries and on arbitrary honest statements.
+
+\begin{theorem}[Level 1]\label{thm:level1}
+\begin{enumerate}[label=\textup{(\alph*)}, itemsep=1pt, topsep=2pt]
+\item \textup{Origin.} For every efficient adversary $\calA$ there is an efficient adversary
+$\calB$ such that $\Advpi(\calA)\le\Adveuf(\calB)$.
+\item \textup{Transcript binding.} There is an efficient algorithm that, given a statement $s$ and two transcripts
+$T\neq T'$ for which the transcript check of step~\textup{1(E)} passes on both $(s,T)$ and $(s,T')$, outputs
+a collision for $H$. The same holds for two inclusion proofs that open the commitment in $s$ to
+different leaves at the same index.
+\item \textup{Unique reading and freshness.} All conforming verifiers derive the same disclosure record from
+$s$, and a verifier outputs a level $\ell\ge1$ for a given digest $d(s)$ at most once.
+\end{enumerate}
+\end{theorem}
+
+\begin{proofsketch}
+(a) The adversary $\calB$ receives $\pk$ from its EUF-CMA challenger, sets $\pkF=\pk$, and
+runs $\calA$, answering each query $(\tau,m)$ by querying its own oracle on $\PAE(\tau,m)$. When $\calA$ outputs
+$(\Pi,s^*,\aux^*)$, $\calB$ searches $S^*$ for a signature $\sigma^*$ that is valid under $\pk$ on $\PAE(\tstmt,m^*)$ and outputs
+$(\PAE(\tstmt,m^*),\sigma^*)$. If $\calA$ wins, then step~1(I) passed with signer $\pkF$, so $\sigma^*$ exists. The pair
+$(\tstmt,m^*)$ was never queried and $\PAE$ is injective, so by Lemma~\ref{lem:types} the message is fresh and $\calB$ wins.
+
+(b) The check gives $\MTH(T)=\rho_T=\MTH(T')$ and $|T|=n_T=|T'|$. Apply Lemma~\ref{lem:merkle}.
+
+(c) The record is $\dec(m)$, a function of the signed bytes, and by~\eqref{eq:strict} no other byte string decodes
+to it. Freshness is the replay check in step~1(I).
+\end{proofsketch}
+
+Part~(a) says that a third party cannot forge or alter a statement. Part~(b) is a statement
+about the \emph{finder}: once it has signed, even a malicious finder cannot open its commitment to a
+different transcript, and so cannot edit, reorder or drop a turn after the fact. Part~(b) says nothing
+about turns that the finder left out before signing. No commitment can, because completeness is a
+property of the process that produced the leaves; we return to it in Section~\ref{sec:l3}.
+
+\begin{lemma}[Claim independence]\label{lem:claim}
+No check in steps 1--3 of Figure~\ref{fig:verify} reads the claimed level $\ell_c$.
+Hence $\ell\le\min(\ell_E,\ell_I,\ell_N)$ for every claim, with equality exactly when $\ell_c\ge\min(\ell_E,\ell_I,\ell_N)$.
+\end{lemma}
+
+\noindent An over-claim therefore never raises a verified level. It does appear in the verification record and,
+through the counter $o$ in~\eqref{eq:score}, lowers the finder's score.
+
+\begin{corollary}\label{cor:level1}
+Under Assumptions~\ref{ass:sig}--\ref{ass:policy}, level~1 defeats forged statements, replayed statements,
+edits to a signed transcript, and over-claimed levels. Level~1 records, against the finder, every
+assertion in the disclosure record; in particular it records model substitution, since a finder that used
+a model absent from its MBOM signed a false MBOM.
+\end{corollary}
+
+\begin{proofsketch}
+The first sentence restates Theorem~\ref{thm:level1} and Lemma~\ref{lem:claim}. For the second, non-repudiation holds because a verified statement carries a valid signature under a pinned finder key
+on the payload $\enc(D)$, and non-frameability is Theorem~\ref{thm:level1}(a).
+\end{proofsketch}
+
+\noindent What level~1 does not provide is any reason to believe that the bug is reproducible, let alone real.
+The finder wrote the test and wrote the result.
+
+\subsection{Level 2, Evidence: Re-execution Soundness}\label{sec:l2evidence}
+
+\begin{theorem}[Re-execution soundness]\label{thm:reexec}
+Let $s$ be a statement with record $D$, let $(r,h_t,\cmd)$ be the
+revision, test digest and command in $D$, and let $P$ be the platform whose key is $K_P(D.\mathit{ch})$.
+\begin{enumerate}[label=\textup{(\alph*)}, itemsep=1pt, topsep=2pt]
+\item \textup{Local mode.} If $V$ holds the code and outputs $\ell_E\ge2$, then $V$ reproduced $(r,h_t,\cmd)$ with respect
+to the package its own configuration names and the control $\kappa$ in $D$ \textup{(Definition~\ref{def:repro})}.
+\item \textup{Third-party mode.} Suppose Assumptions~\textup{\ref{ass:sig}--\ref{ass:policy}} hold and $P$ is honest. For every efficient
+adversary $\calA$ that corrupts any set of parties not containing $P$, the probability that $V$ outputs
+$\ell_E\ge2$ on some $(s,R)$ although $P$ did not reproduce $(r,h_t,\cmd)$ with respect to the package
+$P$'s own configuration names and the control in $D$ is at most $\Adveuf(\calB)+\Advcr(\calB')$ for efficient adversaries $\calB,\calB'$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proofsketch}
+(a) holds by construction: the check passes only if $V$ itself ran $\Run(c_r,t,\cmd)$ on a
+test with $H(t)=h_t$ and observed $\Cl=\af$ and $\Cov$, and ran the same $t$ at $c_\kappa$ and observed $\Cl=\ok$.
+
+(b) By Requirement~\ref{req:bound}, the evidence check in third-party mode is evaluated only after the
+receipt check has passed. So $R=(\trcpt,m_R,S_R)$ carries a signature that is valid under $\pkP$ on
+$\PAE(\trcpt,m_R)$, and $\dec(m_R)$ contains the digest $d(s)$, status \code{matched}, revision $r$, classification $\af$,
+a positive coverage result and a passing control. Consider two events. In the first, $P$ never signed $(\trcpt,m_R)$; this
+yields a forgery against $\pkP$ exactly as in Theorem~\ref{thm:level1}(a), where Lemma~\ref{lem:types} ensures that $P$'s
+signatures on ledger entries do not help. In the second, $P$ did sign $m_R$. An honest platform signs a
+receipt body only as the output of $\Receive$ on some statement $s'$ with $d(s')=d(s)$, after executing
+$\Run$ at the revision, on the test and at the control committed in $s'$ and writing the observed results
+into the body.
+If $s'$ and $s$ have different payloads, then $\PAE(\tstmt,m')\neq\PAE(\tstmt,m)$ hash to the same value, a
+collision. Otherwise $\dec(m')=D$, and $P$'s execution was a reproduction of $(r,h_t,\cmd)$.
+\end{proofsketch}
+
+\begin{remark}[The key the statement names]\label{rem:key}
+The proof of part~(b) uses the fact that the receipt
+is checked under $K_P(D.\mathit{ch})$ and under no other key. A verifier that accepts a receipt under \emph{any}
+pinned key accepts one that the finder signed under its own pinned finder key, and a verifier that
+reads the receipt's contents before checking its signature grants evidence on unauthenticated data.
+Both errors occurred in earlier versions of the reference verifier.
+\end{remark}
+
+\begin{remark}[When the platform is not honest]\label{rem:dishonest}
+If $P$ is corrupt, third-party mode yields only a
+signature by $P$ on a false receipt. In the terminology of Section~\ref{sec:guarantees}, over-granting by a platform is
+defeated for a verifier in local mode, which never consults the receipt for evidence, and is recorded
+against the platform otherwise. The case in which the finder and the platform are run by the same
+operator is an instance: there, third-party Evidence level~2 is a self-attestation, and a policy should
+pin a platform key only for operators it would trust to run the test.
+\end{remark}
+
+The theorem establishes reproducibility, and the control gives it some content: a test whose
+result under $\Run$ is the same at $c$ and at $c_\kappa$ cannot satisfy Definition~\ref{def:repro}, so the test that imports
+the subject and asserts \code{False}, which reached Evidence level~2 in an earlier version of the framework,
+no longer does. The following proposition shows that the theorem still cannot be strengthened to
+validity, by the control or by any refinement of the classifier.
+
+\begin{proposition}[Reproducibility does not imply validity]\label{prop:validity}
+For every package name $\pkg$ and
+every revision $c$ in which $\pkg$ can be imported, there are a test $t$ and a control $\kappa$, both of length
+$O(|\pkg|)$, such that under a standard test runner every execution of $\Run(c,t,\cmd)$ satisfies $\Cl=\af$
+and $\Cov(\cdot,\pkg)$ and every execution of $\Run(c_\kappa,t,\cmd)$ satisfies $\Cl=\ok$. The same holds with $\kappa$ a
+reference revision, for every reference revision in which some file of $\pkg$ differs from its counterpart
+in $c$. Consequently, for every predicate $\Vuln$, every level $\ell$ and every such revision $c$, a finder that
+meets the Identity and Environment requirements of level $\ell$ obtains a verified Finding level $\ell$ for a
+report about $c$, whether or not $\Vuln$ holds.
+\end{proposition}
+
+\begin{proof}
+Choose a name $\nu$ that $\pkg$ does not define at $c$. Let $t$ import $\pkg$ and contain a single test
+that asserts that $\pkg$ has an attribute $\nu$, and let $\kappa$ be the one-line diff that defines $\nu$ in $\pkg$. At $c$ the
+import succeeds, one test is collected and fails by assertion, and the package was loaded; at $c_\kappa$ the
+same test passes. For a reference revision $c'$, let $f$ be a file of $\pkg$ that differs between $c$ and $c'$,
+and let the test assert that the digest of $f$, as loaded, equals its digest in $c'$. At level~3 the same
+tests run inside the measured sandbox.
+\end{proof}
+
+\noindent These witnesses are crude, and a receiver who reads the test will dismiss them; the proposition
+is about what the checks decide and not about what a reader decides. Because the finder chooses
+both the test and the control, a control shows that the test's verdict depends on the code and not
+that the dependence has anything to do with security: a ``fix'' written to make a contrived test pass
+is a control. A control that the receiver chose, such as the parent of the commit that introduced the
+bug, narrows the finder's freedom and does not remove it. In addition, because the report is written
+inside the process in which the test runs, a hostile test can produce any report it likes, so no
+function of the outputs of $\Run$ distinguishes a genuine defect from a contrived failure. More
+generally, whether a failing assertion witnesses a violation of a security property of $c$ is a semantic
+question about programs of the kind that no algorithm decides~\cite{rice53}. Re-execution removes reports
+that were never run, reports that fail for an accidental reason such as an import error, and tests that
+fail whatever the code. It moves the receiver's work from ``read the report'' to ``read the test'', and
+it leaves the semantic judgement with the receiver. For this reason we classify hallucinated findings
+as mitigated, at both level~1 and level~2.
+
+\paragraph{The Patch track.}
+The analogue of Theorem~\ref{thm:reexec} for patches is proved in the same way: if $P$
+is honest and $V$ grants Evidence level~2 on the Patch track, then $P$ applied the diff whose digest
+is in the subject, re-ran the reproduction and the suite, ran reviews on the models the receipt
+names, whose families as $P$ derives them the MBOM does not declare, and computed the scope
+from the diff itself. What this says about independence is limited by what $P$ can know. The
+reviewers' identities are $P$'s own and are certified by its signature; the patcher's are the finder's
+declaration below level~3. Deriving the family from the provider and model name removes the
+cheapest mislabel, a false family on a truthfully named model, and two reviewers of distinct
+families bound the effect of a false model name: at least one approving reviewer is of a family
+different from the patcher's true one. A reviewer that reads finder-authored text as fact can be
+steered by it, which is why the reviewer's input is the runner's structured result. Since the scope is
+computed by the receiver from the committed diff, including its headers, a finder cannot mislabel a
+change to build or release tooling as source-only. The analogue of Proposition~\ref{prop:validity} also holds, and is
+more dangerous: a patch can make the reproduction pass and the suite pass while introducing a
+defect that neither exercises. Patch level~2 reduces the review needed to confirm that the fix closes
+the finding. It is not evidence that the change is benign, which is why long-game attacks in the
+style of xz-utils, in which a finder earns level~2 over months and spends it on one harmful change,
+are classified as mitigated and not defeated.
+
+\subsection{Level 2, Identity: The Ledger}\label{sec:ledgeranalysis}
+
+Let $\calO$ be the set of operators that appear in $K_C$, and let $\calC\subseteq\calO$ be the corrupt ones.
+
+\begin{theorem}[Ledger soundness]\label{thm:ledger}
+Let $V$ run $\LedgerCheck$ \textup{(Figure~\ref{fig:ledgercheck})} for a finder key $\pkF$ and
+track $\trk$.
+\begin{enumerate}[label=\textup{(\alph*)}, itemsep=1pt, topsep=2pt]
+\item \textup{Authenticity.} Under Assumptions~\textup{\ref{ass:sig}} and~\textup{\ref{ass:policy}}, for every efficient adversary the probability that
+$V$ counts an entry $e$ with $\op(e)\notin\calC$ that this operator did not produce with $\Countersign$ is at
+most $N\cdot\Adveuf(\calB)$, where $N$ is the number of honest countersigning keys. In particular the
+finder key, track, outcome, levels and time that $V$ reads from $e$ are the ones the operator signed.
+\item \textup{Non-transferability.} Under Assumption~\textup{\ref{ass:sig}}, let $\pk'\neq\pkF$ be the key of an honest finder that
+has signed no \code{successor} entry. Except with probability $\Adveuf(\calB)$, no entry that names $\pk'$ is
+counted for $\pkF$.
+\item \textup{Invariance.} The value computed in step~\textup{5} is a function of the set of counted entries and of
+$t^*$. It is unchanged by any reordering of the leaves of $\Lambda$ and by the addition of any number of
+neutral entries.
+\item \textup{Consistency.} Under Assumption~\textup{\ref{ass:hash}}, suppose $V$ accepted a ledger $\Lambda_1$ for $(\pkF,\trk)$ and step~\textup{1}
+later passes on $\Lambda_2$. Then, except with probability $\Advcr(\calB)$, $\Lambda_1$ is a prefix of $\Lambda_2$, and $\Lambda_2$ contains
+every entry that $V$ countersigned for $(\pkF,\trk)$.
+\item \textup{Honest involvement.} If $|\calC|<\mmin$ and $\LedgerCheck$ passes, then at least $\mmin-|\calC|$ honest
+pinned operators each countersigned an entry in the window.
+\end{enumerate}
+\end{theorem}
+
+\begin{proofsketch}
+(a) A counted entry survived step~2, so it carries a valid signature under a pinned key
+on a payload of type $\tledg$. Guess the honest key and reduce to EUF-CMA as in Theorem~\ref{thm:level1}(a);
+strict decoding ensures that the fields $V$ reads are the fields that were signed. (b) If an entry
+naming $\pk'$ is counted for $\pkF\neq\pk'$, then $\pk'\in\Keys(\pkF)$, so $\Lambda$ contains a \code{successor} entry with
+old key $\pk'$ and a valid signature under $\pk'$. The honest holder of $\pk'$ signed no such entry, so
+this is a forgery. (c) By inspection. Steps 2--5 treat $\Lambda$ as a set; the window is selected by the pair
+(countersigned time, entry digest), both of which are fixed by what the countersigner signed; and
+neutral entries are removed in step~4 before $n$, $a$, $m$, $o$, $\age$ or any $r_i$ is computed. (d) Step~1 gives
+$\MTH(\Lambda_2[0\!:\!n])=\MTH(\Lambda_1)$ with $n=|\Lambda_1|$; apply Lemma~\ref{lem:merkle}(a). Inclusion of $V$'s own entries is
+checked directly. (e) The check requires $m\ge\mmin$ distinct operators in the window. At most $|\calC|$ of
+them are corrupt, and by (a) each of the others produced its entry.
+\end{proofsketch}
+
+Parts (a)--(c) are the sense in which the ledger is unforgeable, non-transferable and resistant to
+cheap manipulation: a finder cannot mint entries, cannot spend another finder's published ledger or
+its own history on another track, cannot improve its score by reordering, and cannot farm duplicates
+of public cases. The following lemma records what crossing the floor implies.
+
+\begin{lemma}[Necessary conditions at the floor]\label{lem:floor}
+Let $\theta>1/2$. If $\score(\calE,t^*)\ge\theta$, then $a/n\ge\theta$,
+$o/n<1/2$ and $\sum_i e^{-r_i/30}\le4\max(1,n/10)\ln(1/\theta)$. For the default $\theta=0.60$ the last bound is
+about $2.04\max(1,n/10)$: at least $60\%$ of the counted entries in the window are acceptances, and in a
+window of at most ten entries three rejections all younger than $30\ln(3/2.04)\approx11.5$ days rule out
+level~$2$, while no single rejection does so through the recency term alone.
+\end{lemma}
+
+\begin{proof}
+The score is a product $P\cdot w\cdot R$ with $P,R\le1$ and $w=0.5+0.2B+0.2S+0.1C\le1$, so
+each factor is at least $\theta$. The condition $R\ge\theta$ is $\frac14\sum_i e^{-r_i/30}/\max(1,n/10)\le\ln(1/\theta)$, and
+$4\ln(1/0.6)\approx2.04$.
+\end{proof}
+
+The ledger's limits are as important as its guarantees.
+
+\begin{proposition}[Omission]\label{prop:omission}
+Let $V'$ be a verifier that holds no consistency state for $(\pkF,\trk)$,
+and let $\Lambda$ be the finder's ledger. For every sub-sequence $\Lambda'\subseteq\Lambda$, step~$1$ of $\LedgerCheck$ passes on $\Lambda'$.
+A corrupt finder therefore obtains at $V'$ the maximum of the score over all sub-sequences of its true
+history, and can in particular omit every negative and disqualifying entry. If $V'$ holds state $(\rho,n,S)$,
+the same holds over all sequences that extend the ledger committed by $(\rho,n)$ and contain $S$.
+\end{proposition}
+
+\begin{proof}
+Without stored state, step~1 imposes no condition, and the remaining steps depend only on
+the entries presented. With state, step~1 imposes exactly the two stated conditions.
+\end{proof}
+
+\noindent Without commitments, Identity level~2 thus certifies that a \emph{favourable sub-history exists} among
+the countersigners the verifier has pinned. It does not certify the absence of an unfavourable one.
+Consistency state detects a split view only between a platform and its own past, or between
+platforms that compare notes. Outcome commitments (Section~\ref{sec:ledger}) are the remedy.
+
+\begin{proposition}[Commitments bound omission]\label{prop:commit}
+Suppose Assumptions~\textup{\ref{ass:sig}}, \textup{\ref{ass:hash}} and~\textup{\ref{ass:log}} hold,
+and that a pinned log shows every verifier a view consistent with one append-only sequence. Let $V$
+run $\LedgerCheck$ on $\Lambda'$ with the log's view for $\Keys(\pkF)$ and $\trk$, taken at a checkpoint.
+\begin{enumerate}[label=\textup{(\alph*)}, itemsep=1pt, topsep=2pt]
+\item If the check passes then, except with probability $\Advcr(\calB)$, $\Lambda'$ contains every entry $e$ that names
+a key in $\Keys(\pkF)$ and the track $\trk$ and whose commitment $\gamma(e)$ was appended before the
+checkpoint. In particular it contains every such entry by an operator that commits its entries,
+whether or not $V$ has ever seen the finder.
+\item In commitment-required mode, every counted entry is dated by the log, so the window, $\age$ and
+every $r_i$ are computed from times that no countersigner wrote.
+\item The view reveals, for each committed entry, a key digest, a track and a time, and nothing else
+about the entry beyond what a digest of a signed envelope reveals.
+\end{enumerate}
+\end{proposition}
+
+\begin{proofsketch}
+(a) The commitment is in the view by the append-only assumption. Step~1a requires an
+entry $e'\in\Lambda'$ with $H(e')=H(e)$, and $e'\neq e$ is a collision. (b) and (c) hold by construction; the digest
+in (c) is of an envelope that contains a signature and is not enumerable in the sense of
+Proposition~\ref{prop:hiding}(a).
+\end{proofsketch}
+
+\noindent Three limits remain, and the specification states them. A countersigner that does not publish is
+invisible to the log, so an entry it wrote can still be omitted elsewhere; commitment-required mode
+answers by not counting what was not committed, which protects the verifier and costs the finder
+the entry. The set $\Keys(\pkF)$ is computed from the ledger presented, so a finder can drop a
+\code{successor} entry and with it every commitment under the old key; this is the same act as abandoning
+the key, and it forfeits the history earned under it. And a finder with a poor record can always abandon
+its key and start again. This whitewashing is priced, not prevented, by the cold start: a new key has
+no ledger, the floors on $n$, $m$ and $\age$ must be earned again, and a platform that tracks
+disqualifying outcomes per operator treats a new key from a disqualified operator as known and
+not as new. That last record is the platform's own and is as good as its knowledge of who operates
+a key.
+
+\begin{remark}[Counting operators]\label{rem:counting}
+Theorem~\ref{thm:ledger}(e) guarantees an entry from an honest operator
+and not an \emph{acceptance} from one. If $m$ counts every operator with a counted entry in the window,
+as in the definition of Section~\ref{sec:score}, a single corrupt pinned operator suffices to cross the default
+floor. Let the corrupt operator countersign nine acceptances for a finder, and let one honest pinned
+operator have rejected a submission from that finder 90 days before $t^*$. Then $n=10$, $a=9$, $m=2$,
+$o=0$, and
+\[
+\score \;=\; 0.9\cdot\bigl(0.5+0.2\cdot\tfrac23+0.2+0.1\bigr)\cdot\exp\bigl(-\tfrac14e^{-3}\bigr)\;\approx\;0.83\;>\;0.60.
+\]
+The honest operator's contribution to this ledger is a rejection, which is cheap to obtain: the
+attacker submits a worthless report. We therefore recommend that the breadth requirement count
+only operators with at least one acceptance in the window. With that change, part~(e) yields an
+acceptance by an honest operator whenever fewer than $\mmin$ pinned operators are corrupt. In
+either form the requirement is a floor on distinct pinned operators and not a guarantee of their
+independence: two operators that collude are two operators~\cite{sybil}.
+\end{remark}
+
+\begin{remark}[Whose clock dates the ledger?]\label{rem:clock}
+The age gate and the seasoning term are computed
+from countersigned times, and a corrupt countersigner may write any time it likes. By Theorem~\ref{thm:ledger}(a)
+the times on entries by honest operators are accurate, so the age gate is meaningful when the
+earliest entry in the window is by an honest operator: it then rate-limits how quickly honestly
+earned outcomes turn into level~2. Against a corrupt pinned operator the gate has no force unless
+entries are dated by a log, which is what commitment-required mode does (Proposition~\ref{prop:commit}(b)), or
+unless the verifier measures age from its own first observation of the ledger. A verifier that pins
+countersigners it does not otherwise know should run in that mode.
+\end{remark}
+
+\begin{remark}[Poisoning]\label{rem:poisoning}
+A corrupt pinned countersigner can write negative entries about an honest
+finder. The finder cannot omit them towards that countersigner without triggering a \code{ledger-fork},
+though by Proposition~\ref{prop:omission} it can omit them elsewhere. Every negative entry carries a signed reason,
+so in the sense of Definition~\ref{def:recorded} poisoning is recorded against the countersigner.
+\end{remark}
+
+\subsection{Time and Determinism}\label{sec:time}
+
+\begin{proposition}[Determinism]\label{prop:determinism}
+In third-party mode, if $\aux$ contains a receipt that passes
+step~\textup{2(I)}, the output of $\Verify$ is a deterministic function of the policy, the verifier's stored state, $s$
+and $\aux$. It depends neither on the verifier's clock nor on when the procedure is run.
+\end{proposition}
+
+\begin{proof}
+By Requirement~\ref{req:instant} the instant $t^*$ is read from the anchor, or from the receipt, and every
+time-dependent quantity in Figures~\ref{fig:ledgercheck} and~\ref{fig:verify} and in~\eqref{eq:score} is a function of $t^*$.
+\end{proof}
+
+\noindent The same anchored statement therefore verifies identically today and a year from now, and two
+verifiers with the same policy and state agree on it. In local mode the output depends, in addition,
+on the result of the verifier's own execution of $\Run$, which is written to the record.
+
+\begin{proposition}[Anchored time]\label{prop:anchored}
+Suppose Assumptions~\textup{\ref{ass:sig}}, \textup{\ref{ass:hash}} and~\textup{\ref{ass:log}} hold, and let $R$ be a
+receipt with a log-inclusion anchor whose checkpoint has time $t_c$ and verifies under a pinned log key.
+\begin{enumerate}[label=\textup{(\alph*)}, itemsep=1pt, topsep=2pt]
+\item The receipt body was submitted to the log no later than $t_c$, even if the platform is corrupt.
+\item Suppose the policy contains a revocation of $\pkF$ with time $t_{\mathit{rev}}$, and the receipt for a statement $s$
+under $\pkF$ was first submitted to the log after $t_{\mathit{rev}}$. Then every verifier that requires an anchor
+rejects $s$, whatever time the receipt and the statement carry.
+\end{enumerate}
+\end{proposition}
+
+\begin{proofsketch}
+(a) The checkpoint signature is unforgeable, and by Lemma~\ref{lem:merkle}(b) the inclusion proof
+fixes the receipt body as a leaf of the tree the checkpoint commits to. An honest log with an
+accurate clock signs a checkpoint that covers an entry only after the entry was submitted. (b) Every
+checkpoint that includes the receipt has time greater than $t_{\mathit{rev}}$, because the log is append-only and
+its clock is accurate. The evaluation instant is the checkpoint time, so $\pkF$ is revoked at $t^*$ and
+step~1(I) fails.
+\end{proofsketch}
+
+Part~(a) is an \emph{upper} bound on when the receipt came into existence. No lower bound is available:
+a platform can hold a receipt before anchoring it. The receipt therefore settles ``who knew what, and
+by when'' with the cooperation and honesty of the platform up to the moment of anchoring, and
+without it afterwards. A signed-timestamp anchor gives part~(a) on the word of the timestamping
+key holder and gives no append-only property; this is why a verifier that requires an anchor accepts
+only log inclusion by default. A receipt without an anchor rests on one platform's clock, which is
+why we classify forged receipt times as mitigated at level~2.
+
+Part~(b) bounds the damage of a compromised finder key. A thief inherits the finder's score
+for statements whose receipts are logged between the compromise and the revocation; afterwards,
+backdating the statement or colluding with a platform to backdate the receipt does not help. An
+earlier version of the reference verifier judged revocation at the finish time written by the finder,
+and accepted exactly such a backdated statement.
+
+\begin{remark}[Delivery of revocations]\label{rem:revocations}
+Part~(b) assumes that the verifier knows of the revocation.
+A \code{revoke} entry lives in the finder's ledger, and the ledger is presented by whoever holds the finder
+key; a thief will not present it. Revocations must therefore reach verifiers through a channel
+the key holder does not control, such as the platforms' mirrors or the shared log discussed after
+Proposition~\ref{prop:omission}. We modelled this by placing known revocations in the policy.
+\end{remark}
+
+\subsection{Level 3: Attribution to a Measured Run}\label{sec:l3}
+
+Level~3 adds an attested environment. A quote says which program ran; what the program \emph{does} is
+a matter of code review. We capture the outcome of that review in a definition.
+
+\begin{definition}[Faithful harness]\label{def:faithful}
+A program $\pi$ is a \emph{faithful harness} if every execution of $\pi$ inside
+an enclave has the following properties.
+\begin{enumerate}[label=(F\arabic*), leftmargin=2.6em, itemsep=1pt, topsep=3pt]
+\item\label{f:keygen} \emph{Key generation.} At start-up $\pi$ samples $(\ek,\esk)\gets\Gen(1^\lambda)$. It never outputs $\esk$, and it uses
+$\esk$ only as described in \ref{f:record}.
+\item\label{f:measure} \emph{Measurement.} $\pi$ computes the digest $h_w$ of every weight file it loads, the digest $h_{\mathit{sb}}$ of the
+sandbox image it uses and the digest $h_{\mathit{har}}$ of its own code, and requests exactly one quote, on
+the report data $H(\beta)$ for $\beta=\enc(\ek,h_{\mathit{har}},(h_w)_w,h_{\mathit{sb}})$.
+\item\label{f:record} \emph{Recording and signing.} $\pi$ appends one leaf to its transcript $T$ for every model invocation,
+every tool invocation and every component load that it mediates, and all model and tool invocations of the run
+are mediated by $\pi$. It signs under $\esk$ only statements whose transcript commitment is
+$(\MTH(T),|T|)$, whose MBOM lists exactly the weight digests of \ref{f:measure}, and whose reproduction
+section is the result of a verification step executed in the measured sandbox.
+\end{enumerate}
+\end{definition}
+
+\noindent The allowlist $A$ is where the receiver's judgement of faithfulness lives. A verifier that allowlists a
+measurement without having reviewed a reproducible build of the corresponding image has no basis
+for the hypothesis of the next theorem.
+
+\begin{theorem}[Level 3]\label{thm:level3}
+Suppose Assumptions~\textup{\ref{ass:sig}}, \textup{\ref{ass:hash}}, \textup{\ref{ass:policy}} and~\textup{\ref{ass:roots}} hold, the environment is a
+hardware TEE, and every triple in the allowlist $A$ names the measurement of a faithful harness.
+For every efficient adversary, if $V$ outputs level~$3$ on a statement $s$ with record $D$, then, except with
+probability at most $\Advatt(\calB)+\Adveuf(\calB')+\Advcr(\calB'')$, there is an enclave execution of a faithful
+harness $\pi$ with allowlisted measurement such that:
+\begin{enumerate}[label=\textup{(\roman*)}, itemsep=1pt, topsep=2pt]
+\item the payload of $s$ was signed inside that execution, under a key that never left it;
+\item the weights loaded in that execution have exactly the digests listed in $D$'s MBOM, and each
+digest is one for which a pinned provider signed a weight attestation;
+\item the transcript committed in $D$ is the complete record of the model and tool invocations of that
+execution; and
+\item the reproduction result in $D$ was produced in the sandbox whose digest the quote binds.
+\end{enumerate}
+For a two-operator environment the same conclusion holds with ``enclave execution'' replaced by
+``joint execution in which the honest operator's host took part'', and with $\Advatt$ replaced by $\Adveuf$.
+\end{theorem}
+
+\begin{proofsketch}
+Step~3(N) passed, so the quote $q$ is valid under a pinned root for some measurement
+$\mu$ and report data $H(\beta)$, where $\beta$ is formed from the statement, and $\mu$ is allowlisted. By attestation
+unforgeability, an enclave with measurement $\mu$ requested a quote on $H(\beta)$; since $\mu$ is allowlisted,
+that enclave ran a faithful harness $\pi$. By \ref{f:measure} the enclave requested a quote on $H(\beta')$ for the
+binding body $\beta'$ of its own run; collision resistance gives $\beta'=\beta$, so the key $\ek$, the weight digests,
+the harness digest and the sandbox digest in the statement are those of the run. By \ref{f:keygen} and
+isolation, $\esk$ is known only inside the enclave. Step~3(I) passed, so $s$ carries a valid signature under
+$\ek$ on its payload; by EUF-CMA the enclave produced it, which is (i). Properties (ii)--(iv) now
+follow from \ref{f:measure} and \ref{f:record}, from the weight-attestation check in step~3(N), and from step~3(E). In
+the two-operator case a quote requires signatures under two distinct pinned roots, at least one of
+which belongs to an honest operator that signs a binding body only for a joint run in which its host
+took part.
+\end{proofsketch}
+
+A statement signed by the finder key alone, without the co-signature under $\ek$, verifies no higher
+than level~2, which is what makes forged provenance costly: the operator cannot extract the key
+that level~3 requires. The theorem is an \emph{attribution} result, and it is worth being explicit about what
+it leaves open.
+
+\begin{remark}[What level 3 does not certify]\label{rem:l3limits}
+\begin{enumerate}[label=(\alph*), itemsep=1pt, topsep=0pt, leftmargin=2.2em]
+\item \emph{Inputs.} The operator chooses what the enclave
+sees: the target, the prompts and the policy. A faithful harness records them and does not
+vouch for them.
+\item \emph{Selection among runs.} Property (iii) is completeness of one run. Nothing prevents an operator
+from executing the harness many times and submitting the statement from the run it prefers.
+Detecting such selection would require the harness to register every run in a public log before
+it begins, which this version of VSLA does not specify.
+\item \emph{Behaviour.} Property (ii) names bytes. Weights that were tampered with before the provider
+attested them, or that carry a backdoor~\cite{sleeper}, are attributed correctly and behave incorrectly.
+In the terminology of Section~\ref{sec:guarantees}, tampered weights are recorded at level~3, and model
+substitution is mitigated: the operator can no longer misstate which self-hosted weights ran.
+\item \emph{API-served models.} A model reached through a third-party API cannot be measured. Step~3(N)
+fails for any pipeline that uses one, including the deployment described in Section~\ref{sec:impl}.
+\item \emph{Truth.} A level-3 finding by a wrong model is a perfectly attributable wrong finding. Proposition~\ref{prop:validity} applies at every level.
+\end{enumerate}
+\end{remark}
+
+\subsection{Embargo Confidentiality}\label{sec:embargo}
+
+A statement in the embargoed profile may be seen by parties that should not learn which bug it
+describes. We formalise the goal with a leakage function. Let $\calL(D)$ consist of everything in the
+embargoed statement other than the committed fields: the track and claimed level, the finder key,
+the channel, the MBOM, the times and exit codes, and the commitments themselves.
+
+\begin{definition}[Embargo hiding]\label{def:hiding}
+An embargoed profile is \emph{hiding} if for every efficient adversary
+that chooses two disclosure records $D_0,D_1$ that agree outside the committed fields, receives the
+embargoed statement for $D_b$ with $b\getsr\{0,1\}$, and outputs a guess $b'$, the advantage $|\Pr[b'=b]-1/2|$
+is negligible.
+\end{definition}
+
+\begin{proposition}\label{prop:hiding}
+\begin{enumerate}[label=\textup{(\alph*)}, itemsep=1pt, topsep=2pt]
+\item If each committed field $f$ is represented by its digest $H(f)$, the embargoed
+profile is not hiding: an adversary wins with probability~$1$ using two evaluations of $H$, and
+recovers a field drawn from a known candidate set $X$ with at most $|X|$ evaluations.
+\item If each committed field is represented by $H(\varrho\concat f)$ for a fresh $\varrho\getsr\{0,1\}^\lambda$ that is revealed only
+in the published profile, then in the random oracle model an adversary that makes $Q$ oracle
+queries has advantage at most $Q/2^\lambda$.
+\end{enumerate}
+\end{proposition}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}>{\sffamily}p{0.05\textwidth}>{\raggedright\arraybackslash}p{0.47\textwidth}>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}@{}}
+\toprule
+ & \textbf{A verified level certifies that\dots} & \textbf{Assumptions} & \textbf{Must be honest}\\
+\midrule
+L1 & the holder of a pinned finder key signed this record; the record is read identically by all verifiers; its signer is committed to one transcript (Thm.~\ref{thm:level1})
+ & \ref{ass:sig}, \ref{ass:hash}, \ref{ass:policy} & no one\\
+\addlinespace
+L2 & in addition, the verifier or the named platform reproduced the committed test at the committed revision (Thm.~\ref{thm:reexec}); a favourable sub-history exists, countersigned by at least $\mmin$ pinned operators for this key and track (Thm.~\ref{thm:ledger}, Prop.~\ref{prop:omission}), and it omits no committed entry when an outcome log is pinned (Prop.~\ref{prop:commit}); if anchored, the receipt existed by the checkpoint time (Prop.~\ref{prop:anchored})
+ & \ref{ass:sig}--\ref{ass:sandbox}; \ref{ass:log} if anchored or committed & the named platform (third-party mode); all but fewer than $\mmin$ pinned operators\\
+\addlinespace
+L3 & in addition, the record was signed inside a measured run of a faithful harness that loaded exactly the named weights and recorded every invocation of that run (Thm.~\ref{thm:level3})
+ & \ref{ass:sig}--\ref{ass:roots}; faithful allowlist & the hardware root, or one of two operators\\
+\bottomrule
+\end{tabular}
+\caption{What each verified level certifies. No level certifies that the reported bug is real (Proposition~\ref{prop:validity}).}\label{tab:certifies}
+\end{table}
+
+\begin{proofsketch}
+(a) The adversary recomputes the digest of the field in $D_0$ and compares. (b) Unless
+the adversary queries the oracle at a point with prefix $\varrho$, the commitment is a uniform string
+independent of $f$; each query hits the prefix with probability at most $2^{-\lambda}$.
+\end{proofsketch}
+
+Part~(a) matters in practice because the committed fields have little entropy. The set of public
+repository names is enumerable, and so, for a given repository, is the set of file paths. A bare
+digest of a test path or of a repository name is therefore not a commitment in any useful sense,
+and the specification should adopt the salted form of part~(b). Publication then reveals the salts,
+and the receipt's command digest continues to let a third party match the two profiles. The same
+observation applies to the transcript: an inclusion proof reveals sibling hashes, and an unsalted
+sibling leaf with little entropy can be confirmed by guessing.
+
+Even with hiding commitments, the leakage $\calL(D)$ remains. The channel identifies the platform,
+and where a platform serves one project it identifies the project; the times reveal when a fix is
+likely; and ledger timing and status polling reveal activity. The specification's rule that no per-case
+metadata is exposed until the case is public addresses these operationally. We therefore classify
+embargo inference as mitigated. A platform that leaks an embargoed finding is outside the model
+altogether: VSLA provides no confidentiality against the platform.
+
+\subsection{Summary and Threat Catalogue}\label{sec:summary}
+
+Table~\ref{tab:certifies} collects what a verified level certifies and under which assumptions. Table~\ref{tab:threats} maps the
+framework's catalogue of twenty-six threats onto the results of this section, using the three outcomes
+of Section~\ref{sec:guarantees}.
+
+Three entries deserve comment. \emph{Trust laundering} (T16) is the xz-utils pattern with a reputation
+ledger in place of a human persona. Three rules mitigate it: the receiver runs its own review on
+model families the patcher does not declare; a diff that touches anything other than source is capped
+at level~1; and a patch reverted for cause is a disqualifying, retroactive and permanent outcome. None of these
+makes a source-only diff safe to merge unread. \emph{Theft of a platform key} (T18) forges every receipt
+and countersignature that the platform could issue. The platform's key is the whole of level~2,
+the design centralises it, and validity windows and anchored receipts limit the exposure without
+removing it. Finally, a \emph{hunter that never discloses} (T24) is out of scope by construction, and we list
+it so that the omission is not mistaken for an oversight: VSLA does not reduce what an autonomous
+hunter can do, and every lever it has acts on an identity that submits statements.
+
+\begin{table}[p]
+\centering\small
+\begin{tabular}{@{}p{0.055\textwidth}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\raggedright\arraybackslash}p{0.28\textwidth}@{}}
+\toprule
+ & \textbf{Threat} & \textbf{Outcome} & \textbf{Basis}\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{The finder or its operator}}\\
+T1 & Hallucinated finding & mitigated at \Lone{} and \Ltwo & Thm.~\ref{thm:reexec}, Prop.~\ref{prop:validity}\\
+T2a & Transcript edited after signing & defeated at \Lone & Thm.~\ref{thm:level1}(b)\\
+T2b & Turns omitted before signing & unaddressed below \Lthree; per-run completeness at \Lthree & Thm.~\ref{thm:level3}(iii), Rem.~\ref{rem:l3limits}\\
+T3 & Forged or replayed statement & defeated at \Lone & Thm.~\ref{thm:level1}(a),(c)\\
+T4 & Model substitution & recorded at \Lone; mitigated at \Lthree & Cor.~\ref{cor:level1}, Thm.~\ref{thm:level3}(ii)\\
+T5 & Flooding & mitigated at \Lone{} (admission control); recorded at \Ltwo & Thm.~\ref{thm:ledger}\\
+T6 & Non-authoritative release & recorded at \Ltwo & ledger outcome\\
+T7 & Forged receipt time & mitigated at \Ltwo & Prop.~\ref{prop:anchored}\\
+T8 & Forged provenance & mitigated at \Lthree & Thm.~\ref{thm:level3}(i)\\
+T9 & Tampered weights & recorded at \Lthree & Thm.~\ref{thm:level3}(ii)\\
+T12 & Over-claimed level & defeated at \Lone & Lem.~\ref{lem:claim}\\
+T16 & Trust laundering & mitigated at \Ltwo & scope cap, distinct reviewer, retraction\\
+T20 & Sybil countersigners; borrowed or trimmed ledgers & mitigated at \Ltwo & Thm.~\ref{thm:ledger}(a),(b),(e), Rem.~\ref{rem:counting}, Prop.~\ref{prop:commit}\\
+T21 & Duplicate farming & defeated at \Ltwo & Thm.~\ref{thm:ledger}(c)\\
+T25 & Compromised finder key & mitigated & Prop.~\ref{prop:anchored}(b)\\
+T26 & Identity reset after a disqualifying outcome & mitigated at \Lone{} (cold start); disqualification permanent on the key chain & Fig.~\ref{fig:ledgercheck} step~4, Prop.~\ref{prop:commit}\\
+\addlinespace
+\multicolumn{4}{@{}l}{\emph{The codebase or the environment}}\\
+T10 & Prompt injection & mitigated at \Lone; eliminated at no level & outside the model\\
+T11 & Malicious reproduction & mitigated at \Ltwo & Assumption~\ref{ass:sandbox}\\
+T17$^\dagger$ & Re-execution abuse by unknown identities & mitigated (admission control) & Assumption~\ref{ass:sandbox}\\
+\addlinespace
+\multicolumn{4}{@{}l}{\emph{The platform or the model provider}}\\
+T13$^\dagger$ & Over-grant by a platform & defeated in local mode; recorded otherwise & Thm.~\ref{thm:reexec}, Rem.~\ref{rem:dishonest}\\
+T14$^\dagger$ & Leak of an embargoed finding & not prevented & outside the model\\
+T15$^\dagger$ & Provider's asymmetric knowledge & not addressed & Section~\ref{sec:discussion}\\
+T18$^\dagger$ & Theft of a platform key & not prevented; bounded by validity windows and anchors & Prop.~\ref{prop:anchored}\\
+T19 & Embargo inference & mitigated & Prop.~\ref{prop:hiding}\\
+T22$^\dagger$ & Ledger poisoning or inflation & recorded; bounded per operator & Thm.~\ref{thm:ledger}(a),(e)\\
+T23$^\dagger$ & Steering by a single model provider & mitigated (reviewer diversity) & outside the model\\
+T24 & A hunter that never discloses & out of scope & ---\\
+\bottomrule
+\end{tabular}
+\caption{The threat catalogue, with the outcome each level achieves in the sense of Definitions~\ref{def:defeated}--\ref{def:mitigated}.
+Rows marked $\dagger$ carry the outcome that follows from the model of this paper; for these rows, and for residual
+risks, the specification's threat table is authoritative.}\label{tab:threats}
+\end{table}
+
+% =====================================================================
+\section{Implementation}\label{sec:impl}
+% =====================================================================
+
+We implemented VSLA in \qudisclose~\cite{qudisclose}, a machine-to-machine disclosure platform. \qudisclose{}
+consists of an MCP intake with scoped bearer tokens and Ed25519-signed per-message envelopes; a
+team of agents (triage, reproducer, patcher, reviewer, release and postmortem); code-side verification
+in clean worktrees; a hash-chained, signed audit log; and an always-on hunter that runs on self-hosted models. The intake follows the relevant parts of the NSA's guidance on MCP security
+design~\cite{nsamcp}: per-message integrity with nonces, least privilege at the tool boundary, strict input
+models, tamper-evident audit, and tool output treated as untrusted input. The VSLA layer plays
+both roles of Definition~\ref{def:scheme}.
+
+\paragraph{Finder role.}
+A recording provider wraps every model call with the case identifier and appends a
+leaf to the case's transcript. Sandbox tool calls and the orchestrator's own run of the reproduction
+are leaves as well; leaf~0 is the measured harness and sandbox digest. When the orchestrator has
+verified the reproduction it emits a Finding statement in the embargoed profile, and when a patch
+has passed the reproduction, the suite and review it emits a Patch statement with the computed
+scope. The MBOM names each model's family and serving mode; a self-hosted model carries a
+digest of its weight file when the operator configured one and \code{unmeasured} otherwise. Statements
+are signed by the deployment's attestation identity, stored as case artifacts, and served over MCP
+in the embargoed profile until the case is public.
+
+\paragraph{Platform role.}
+A submission may carry a statement. The intake verifies it against its own
+expectations, re-executes the reproduction at the subject revision in a clean sandbox, and classifies
+the result from the runner's structured output, which is written to a per-run random path and
+cross-checked against the runner's own summary and exit code. As Proposition~\ref{prop:validity} makes precise,
+this defends against honest error and not against a hostile test. The intake checks that the test
+imported or covered the package that the platform's repository configuration names, never a name
+that the report supplies, and records which. For a Patch statement it applies the diff, runs the
+reproduction and the suite, and computes the scope from the diff's git headers as well as its hunks,
+so that renames, mode changes, binary patches and submodule edits are classified as \code{mixed}. It runs
+its own reviewer on a different model family when one is configured, and records honestly when one
+is not. At the commit we analysed, \qudisclose{} runs a single reviewer, passes it the report and the raw
+test output, and does not record the reviewer's model and version; its Patch receipts therefore do
+not yet satisfy the level-2 reviewer checks of Figure~\ref{fig:verify}, which the reference verifier enforces. The intake signs a receipt once per case, with status \code{not-attempted} when admission control
+defers an identity that presents no verifiable ledger, which is the default. It records the claimed and
+verified levels on the case and in the audit chain. The verified level is recorded; it does not by itself
+open a pull request.
+
+\paragraph{Ledger.}
+Countersigned entries are kept per reporter identity and per track and are appended
+when a case closes. The outcome \code{accepted} is reserved for cases that were published, and
+\code{reproduced-unresolved} is used for the rest. Every negative outcome carries an auditable reason,
+and the platform never writes \code{false-positive} over a receipt whose re-execution of the finder's own
+test matched. Claimed and verified levels are recorded only when the platform re-executed. The
+platform keeps the consistency state of Section~\ref{sec:ledger} per finder key and track. The score is computed
+on demand, and the floors, admission limits, isolation class and pinned countersigners are published
+in a policy resource.
+
+\paragraph{Scoping.}
+The ledger endpoint returns only the caller's own entries. Every read surface, including
+the audit trail, the postmortem and the advisory, withholds an embargoed case from everyone but
+its reporter and the maintainer. Admission control counts only non-neutral countersigned outcomes,
+so a \code{duplicate} outcome, which costs nothing to obtain, makes no identity known. The hunter
+refuses to start without an explicit allowlist of authorised targets.
+
+\paragraph{Limitations of the implementation.}
+The Environment pillar is a pluggable attestor, and
+only the reference \code{signed-quote} adapter is implemented. Quote verification for SEV-SNP and
+TDX requires vendor-library integrations that we have not built, and we do not claim them. The
+deployment's patch agents call a model through an API, so its own statements cannot verify
+above level~2. The default local sandbox provides process-level isolation and is a development
+convenience: on macOS it denies network access and nothing else. Only the VM-backed sandbox
+satisfies Assumption~\ref{ass:sandbox}. Every receipt names the isolation class that was used, so a reader can
+tell a production-grade re-execution from a development one. The VSLA repository contains a
+reference verifier and signed examples on both tracks at every level, and the implementation's tests
+cross-check the two for byte compatibility. The reference verifier implements the control run,
+outcome commitments and the reviewer rules as specified here. Every attack demonstrated during review of earlier drafts
+is a regression test in the reference suite. Not every requirement in the specification has a test that
+cites it; the specification lists those that do.
+
+% =====================================================================
+\section{Planned Evaluation}\label{sec:eval}
+% =====================================================================
+
+The results of Section~\ref{sec:security} say what a level certifies. They do not say whether a level changes a
+maintainer's behaviour, or whether it should. That is an empirical question, and nothing in this
+paper answers it. We are in discussions with pilot partners and describe the design here without
+committing partners or dates.
+
+\paragraph{Hypotheses.}
+The primary hypothesis is narrow: \emph{a machine-generated patch that arrives with a
+verified Patch \Ltwo{} statement is accepted more often, and no less safely, than an otherwise identical
+unattested one}. We separate it into three testable claims.
+\begin{description}[font=\normalfont\bfseries, leftmargin=2.4em, labelindent=0.6em, labelsep=0.5em, itemsep=2pt, topsep=4pt]
+\item[H1] (\emph{Efficacy.}) The acceptance rate is higher, and the time to merge shorter, for attested patches
+than for the partner's existing baseline of machine-generated patches.
+\item[H2] (\emph{Safety.}) The rate of post-merge reverts and regressions among accepted attested patches does
+not exceed the rate among accepted unattested patches by more than a pre-registered margin.
+\item[H3] (\emph{Robustness.}) On a seeded adversarial set (self-fulfilling tests, injected proofs of concept,
+diffs whose scope creeps beyond source, and incomplete fixes that pass the reproduction and
+the suite while a variant of the attack still works), the false-acceptance rate is no higher for
+attested submissions. The rate at which correct fixes are rejected is reported beside it.
+\end{description}
+H1 without H2 and H3 is the wrong headline. Time to merge rewards exactly the behaviour that
+allowed the xz-utils compromise, and a study that reports only speed and acceptance will be read,
+correctly, as showing that maintainers were induced to review less.
+
+\paragraph{Design.}
+Each pilot has three arms: attested patches with the statement shown; patches from the
+same pipeline with the statement withheld; and the partner's existing baseline. Comparing the first
+two measures the effect of the level itself, and comparing the last two measures the effect of the
+pipeline behind it. A pilot that cannot report the baseline cannot test H1. Secondary measurements
+are maintainer minutes per case and per level, the false-positive rate per finder identity, the time a
+new identity takes to move from level~1 to level~2, and maintainer-reported confidence. The
+companion paper~\cite{vsladesign} reports preliminary measurements of the reviewer step that were contributed
+during public review; they are not results of these pilots.
+
+\paragraph{Settings.}
+In a \emph{partner-hosted} pilot, an established project with a mature release process and
+an existing stream of machine-generated patches pins its intake and policy as the authoritative
+channel and receives attested patches on bugs that have already been triaged. In a \emph{staging} pilot,
+the hunter runs against a private fork of a package ecosystem on self-hosted weights, attests every
+reproducible finding, and patches the fork. Each upstream is notified through its declared channel at
+discovery. The fork stays private, nothing about a finding is published until upstream has shipped
+or its own deadline has passed, and no public ``hardened fork'' is produced, since that would itself
+be a non-authoritative release (T6).
+
+\paragraph{Guardrails.}
+Both settings run only on code that the operator owns or is authorised to test, with
+the authorisation basis in every statement and an explicit allowlist in the hunter's configuration.
+Running a hunter against third-party code, even on a private fork, is lawful only under authorisation
+or safe harbour. Both settings run the intake's re-execution under VM isolation on the operator's
+own hardware; a pilot whose receipts name the isolation class \code{process} is not the pilot described
+here. The whole pipeline runs on self-hosted weights, so that no partner source reaches a third-party
+model provider. Results, including null results, will be published with the inputs to the trust score
+in aggregate. Per-case ledger entries name partner projects and timings and will not be published.
+
+% =====================================================================
+\section{Discussion}\label{sec:discussion}
+% =====================================================================
+
+\paragraph{A level is an input to ordering, not to depth.}
+The intended effect of a level, that a maintainer
+can sleep, is also its failure mode. Every signal that reduces review attention is eventually targeted,
+and the response of mature programmes to AI-era reports has been more verification and not
+less. VSLA is a filter at the receiving end. The level says how much attention a disclosure has
+earned, so that a platform can route level-2 patches ahead of level-1 findings. It is an input to the
+\emph{ordering} of triage and never to the \emph{depth} of review on a security-sensitive surface; and it is evidence
+about this disclosure, not a prediction about the next one from the same finder. Alert fatigue does
+not disappear at level~1. It moves from reading the report to reading the test, which is why the
+evaluation measures maintainer minutes per level.
+
+\paragraph{Ledgers in place of bounties.}
+Bounties pay for findings, and so they reward volume and being
+first to file. Core-infrastructure maintainers have declined bounty programmes because of the
+disputes they generate, and bounties become economically unviable when reports are cheap to
+produce~\cite{csa}. A ledger pays in trust only, and by Theorem~\ref{thm:ledger} only with the countersigners
+that the reader has pinned. Presented to a bounty triager or to a CNA that pins none of them, it is
+a list of claims. CNAs will still ask who the legal reporter is; the statement names an operator, and
+the operator is the accountable party.
+
+\paragraph{Model providers.}
+A model provider's internal tooling will sometimes find a vulnerability before
+anyone else does. VSLA cannot oblige the provider to disclose. It gives the provider a way to show
+that it disclosed correctly, since a level-3 statement and a receipt are also the operator's defence,
+and it gives everyone else a way to show when it did not, if and only if the provider's finder is a
+VSLA identity. A platform that runs every role on one provider's model has that provider steering
+every decision it makes. Reviewer diversity on the Patch track is the only structural defence VSLA
+offers against this, and below level~3 it holds against the platform's own single-provider setup only
+when finders identify their models accurately.
+
+\paragraph{Limitations.}
+We collect the limits established above, together with those that lie outside the
+model.
+\begin{itemize}
+\item \emph{Attestation is not correctness.} A TEE runs what it is given, and a log records what the agent
+did~\cite{aiidentity,cryptoai,koch}. The receiver's re-execution is the only check that speaks to
+truth, and by Proposition~\ref{prop:validity} it speaks only to ``this test fails by assertion on this code''.
+\item \emph{Re-execution is attacker-chosen code.} It is executed by the receiver before any trust exists. It
+is cheap relative to a maintainer's hour only when it is isolated and admission-controlled, and
+Assumption~\ref{ass:sandbox} is a property of a deployment and not of the protocol.
+\item \emph{Level 2 rests on the platform's key.} The design centralises it, and receipts rest on one clock
+until they are anchored.
+\item \emph{Level 3 relocates trust.} It moves trust from the operator to a chip vendor, or to the independence
+of two operators, and to the receiver's judgement of which measurements to allowlist.
+\item \emph{Reputation can be gamed, and has a cold start}~\cite{agentrep}. Pinned countersignatures, an age
+gate and per-track ledgers raise the cost; Remarks~\ref{rem:counting} and~\ref{rem:clock} and Proposition~\ref{prop:omission} describe
+attacks that remain. The cold start is deliberate, and it falls hardest on an honest finder that
+discloses to a single platform.
+\item \emph{Prompt injection} is mitigated at every level and eliminated at none.
+\item \emph{Short embargoes.} A seven-day embargo that ends when the fix is published is shorter than
+most distribution rebuild cycles, so for a project with downstream distributions the fix is itself
+the disclosure. The embargo belongs to the maintainer's channel and not to the platform.
+\item \emph{The analysis is a sketch.} Our proofs are in a game-based model with static corruptions and treat
+each object separately. We have not given a composable definition, and the correspondence
+between the model and the reference verifier is by inspection and by test, not by proof. Three
+rounds of adversarial review of earlier drafts each found the verifier granting something that it
+had not checked, and the reader should expect the next review to find more.
+\end{itemize}
+
+\paragraph{Standardisation.}
+The predicate is ours alone until it is registered. Its natural home is the in-toto
+attestation registry, beside the AI code-generation predicates~\cite{intoto-ai}; the MBOM should align with
+the CycloneDX ML-BOM~\cite{mlbom} and with model signing as standardised under OpenSSF~\cite{modelsigning};
+and receipts and ledger entries belong on a transparency log such as Rekor or a SCITT registry~\cite{sigstore,scitt}. Until then VSLA is a proposal with one implementation and not a standard.
+The level is orthogonal to CVSS~\cite{cvss} and CWE, which describe a bug, and to OSV~\cite{osv} and
+CVE, which name it. The companion paper~\cite{vsladesign} places the threat catalogue on the layers of the
+MAESTRO framework and discusses discovery of the authoritative channel, device testbeds and the
+mapping of existing finding services onto the levels, none of which the analysis here depends on. VSLA composes with the systems of Section~\ref{sec:related}: an in-toto code-generation
+predicate can accompany a Patch statement, a run log in the style of NovaFabric can be the sealed
+body behind the transcript root, a TEE deployment in the style of~\cite{bicakci} satisfies the Environment
+pillar, and a reputation store in the style of AgentReputation can host the ledger, provided that
+entries carry receiver countersignatures.
+
+\paragraph{Open problems.}
+The formalization suggests several directions.
+\begin{enumerate}
+\item \emph{A composable definition.} Give an ideal functionality for graded disclosure and prove that the
+statement, the receipt and the ledger realise it jointly, under adaptive corruption.
+\item \emph{Consistent ledgers.} Proposition~\ref{prop:commit} supplies what Proposition~\ref{prop:omission} shows to be missing, for
+countersigners that publish to a log the verifier pins. Remove both conditions, with gossip among
+logs and platforms, and quantify what an adversary gains from delayed or batched commitments.
+\item \emph{Private ledgers.} Ledger entries name projects and timings, which is why they cannot be
+published. A finder should be able to prove in zero knowledge that its score clears a verifier's
+floor with respect to the verifier's pinned keys, without revealing the entries.
+\item \emph{Completeness across runs.} Bind a level-3 statement to a public count of the runs from which
+it was selected (Remark~\ref{rem:l3limits}).
+\item \emph{Incentives.} Analyse the trust score as a mechanism. Lemma~\ref{lem:floor} and Remark~\ref{rem:counting} bound
+particular strategies; we do not know the score's equilibria against rational finders and
+countersigners.
+\item \emph{A verified verifier.} Since every reviewed defect so far was a discrepancy between the specification
+and the verifier, a machine-checked proof that the reference verifier implements Figure~\ref{fig:verify} would
+be worth more than a sharper pen-and-paper analysis.
+\end{enumerate}
+
+% =====================================================================
+\section{Conclusion}\label{sec:conclusion}
+% =====================================================================
+
+Disclosure norms that were built around inboxes and a ninety-day clock cannot carry the volume
+that machine finders produce, and machine receivers need something more precise than reputation
+to act on. VSLA gives both sides one word, Attested, Trusted or Hardened, that either side can
+re-check against keys and expectations of its own choosing. We have tried to say exactly what each
+word certifies, under which assumptions, and, for each threat, whether the word defeats it, records it
+or only mitigates it. The design is described for practitioners in the companion paper~\cite{vsladesign}. The
+specification, schema, signed examples and reference verifier are available at
+\url{https://github.com/AAI-Society/vsla}, and the implementation is part of \qudisclose. Whether
+the word is worth anything to the people who merge the patches is for the pilots to determine.
+
+\section*{Acknowledgements}
+
+The authors thank Katie Moussouris (Luta Security) for a conversation on October 28, 2026 that
+inspired this work: the idea of a disclosure trust framework modelled on SLSA; the observation that
+review fatigue, and not discovery, is the binding constraint on machine-speed security; the argument
+that early mitigations impose testing costs on an ecosystem and expose vulnerabilities prematurely;
+the discussion of bounties and authoritative channels; and the suggestion of a partner-hosted pilot
+with a project that already accepts machine-generated patches. The authors thank Manish Bhatt,
+who made that connection, and his research collaborators on prompt-injection and healthcare
+security benchmarks over the past two years. The reviewers of earlier drafts attacked the artefacts
+and not only the prose, and the paper is better for it. Ken Huang, Jaafer Rahmani, Anh Nguyen The,
+Rome Thorstenson and Ingrida commented on the public draft of the design; the control run, the
+recency term, the reviewer rules and outcome commitments analysed here follow from their comments. Errors and opinions are the authors'.
+
+\input{vsla-formal-refs}
+
+\end{document}

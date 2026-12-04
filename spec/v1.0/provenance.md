@@ -187,7 +187,7 @@ Each entry is a DSSE envelope with `payloadType` `application/vnd.vsla.ledger-en
 `signatures[0].keyid` is the countersigner, over:
 
 ```json
-{"kind": "outcome", "seq": 12, "at": "2026-10-11T04:12:09Z", "finder": "ed25519:…", "statement": {"sha256": "…"},
+{"kind": "outcome", "at": "2026-10-11T04:12:09Z", "finder": "ed25519:…", "statement": {"sha256": "…"},
  "platform": "cvd.example.org", "track": "finding", "outcome": "accepted", "claimed": 2, "verified": 2}
 ```
 
@@ -216,9 +216,15 @@ finder cannot choose, so presented order cannot move the score. Entry kinds:
 keeps a mirror. A platform appends by returning the signed entry to the finder with the case's closing
 message; a finder that refuses to append a negative entry will fail the next platform's consistency check
 against that platform's mirror, which is recorded as `ledger-fork`. This detects a split view only between
-platforms that compare notes; the spec has no gossip protocol, and a ledger kept on a shared transparency log
-([VSLA-P-16](requirements.md)) is the remedy. Until then a platform should read a ledger as evidence about
-the finder's history *with the countersigners it has pinned*, which is also what the rubric computes.
+platforms that compare notes. The remedy is **outcome commitments** ([VSLA-P-18, V-8](requirements.md)): each
+countersigner appends, to a transparency log it names, a commitment to every outcome entry it signs (the digest of the
+finder key, the track, and the digest of the countersigned entry; no project, statement or outcome), and a verifier
+that pins the log requires the finder to open every commitment under its key chain. A trimmed ledger is then a
+`ledger-fork` at every platform that pins the log, not only at the one that wrote the omitted entry, and each entry
+has a third party's time instead of its countersigner's. The log shows that a finder key has entries on a track, and
+when; a countersigner may batch or delay commitments to blur that. Without a pinned outcome log a platform should
+read a ledger as evidence about the finder's history *with the countersigners it has pinned*, which is also what the
+rubric computes, and as a favourable sub-history at that: nothing shows it is complete.
 
 **Consistency.** A platform stores, per `(finder key, track)`, the root and count of the ledger it was **shown**,
 and separately the entries it countersigned for that finder and track. On the next submission it recomputes the

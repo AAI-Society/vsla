@@ -9,8 +9,10 @@ adds the receipt and the record; L3 adds the environment. A signed report is L0 
 No. L1 proves that a finder-authored test fails reproducibly at the named revision and that the finder signed
 a complete account of the run. A finder can write a test that fails on demand. The first check that speaks to
 whether the bug is real is the receiver's own re-execution at L2, with the receiver's own classifier and a
-check that the test actually exercised the code the report names, and even that proves "this test fails for
-an assertion in this code", not "this is exploitable". The semantic judgement is still the receiver's.
+check that the test loaded the package the receiver's own configuration names (never one the report names), and a
+control run of the unchanged test where it must pass (a reference revision or a candidate fix), so a test that fails
+on demand is caught. Even that proves "this test's verdict depends on this code", not "this is exploitable". The
+semantic judgement is still the receiver's.
 
 **Why a model bill of materials?**
 Because the model is a dependency of the finding in exactly the way a library is a dependency of a build, and
@@ -30,6 +32,33 @@ The finder's signature proves what the finder said. It cannot prove when the mai
 what channel, and those are the facts that disputes are about: who disclosed first, whether the embargo was
 respected, whether the fix went out through the authoritative distribution. Only the receiver can sign those,
 and the receiver's clock is only as good as the transparency log it anchors the receipt in.
+
+**If the receiver re-runs the test anyway, what does the statement give it?**
+Less on the Evidence pillar than a SLSA consumer gets from build provenance, and the spec does not pretend
+otherwise. The platform that re-executes learns from Evidence L2 what it did itself. What it could not produce is the
+transcript commitment, the MBOM and the countersigned ledger, so for a direct receiver the statement's value is mostly
+on the Identity pillar: whom to re-execute first, how much admission to grant, which lane. The Evidence pillar pays off
+downstream: a maintainer who reads a platform's receipt instead of running the test, a coordinator without the code,
+an auditor later.
+
+**Who has to adopt VSLA before L2 means anything?**
+Three parties: codebases that declare a machine intake as the authoritative channel (VSLA-F-10), platforms that
+re-execute with VM isolation and countersign, and readers that pin those platforms. Until a second independent
+platform is pinned, a finder's ledger has one countersigner and, under the two-countersigner floor, cannot reach L2
+except through a maintainer's direct countersignature. That is the bootstrap cost of the design.
+
+**Does presenting a ledger leak other platforms' cases?**
+Yes, to the platform it is presented to. VSLA-P-13 stops a platform from exposing a closed case's entry, but VSLA-F-11
+requires the finder to present every entry for the track, so platform B sees which countersigners (often named
+projects) closed which of the finder's cases, when, and with what outcome. Two partial answers are in the spec: B must
+treat those entries as confidential (P-13), and countersigners should not write `rejected` for a real issue a
+maintainer declines to fix. The full answer would be selective disclosure (present entries from countersigners B does
+not pin as Merkle leaf hashes only, which keeps the root and the consistency checks), but that also lets a finder hide
+a pinned platform's rejection from a third platform that also pins it, because B cannot tell which hidden leaf was
+whose. Outcome commitments (VSLA-P-18) fix the *public* side of this: the log that makes omission detectable holds
+digests only, so nobody learns a project or an outcome from it, only that a finder key has entries and when.
+Selective disclosure toward the receiving platform is still open: to hide an entry safely B would have to learn
+that its countersigner is not one B pins without learning who it is, and we have no construction for that yet.
 
 **Why a trust ledger instead of a bounty?**
 Bounties pay for findings and so reward volume and first-to-file. Maintainers of core infrastructure have
@@ -74,6 +103,15 @@ import, a fixture error, a timeout). A hostile test runs inside the runner's pro
 that report, and `import subject; assert False` satisfies both the classifier and the coverage check without
 forging anything. That is why L2 says "somebody other than the finder reproduced it" and nothing stronger, and
 why the Patch track, whose test must pass after the fix, is the track with a differential check.
+
+**Can a fuzzer crash, a sanitizer report or a hang be a VSLA finding?**
+Yes, through a wrapper. The classifier counts failures by assertion and rejects collection, import, fixture and
+timeout errors, so a reproducer that segfaults the runner, or hangs until the runner's own timeout, is an
+environment error. VSLA-F-5 therefore asks for a test that runs the crashing input in a child process (built with
+the sanitizer the finding needs, under a stated time limit) and asserts that the child exits normally with no
+sanitizer report. The crash becomes an assertion failure in the test, the receiver's classifier and re-execution
+apply unchanged, and the fixed code makes the same test pass. The rule is written in pytest's vocabulary but
+applies to any runner with a structured report: JUnit XML, TAP, `go test -json`, `cargo test`, CTest.
 
 **What stops the receiving platform from executing a hostile proof of concept?**
 Nothing but its own isolation, which is why the spec now requires it: no network egress, no access to the

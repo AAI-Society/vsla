@@ -9,6 +9,7 @@ or malformed input fails the check), VSLA-V-4 (someone other than the finder re-
 allowlist; finder- and track-bound entries), VSLA-V-6 (expectations), VSLA-V-7 (one evaluation instant)."""
 
 import base64
+import math
 import json
 import subprocess
 import sys
@@ -21,15 +22,17 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import vsla_verify as v  # noqa: E402
 
-EX = ROOT / "schema" / "examples"
+EX = ROOT / "schema" / "examples"  # rebound to a session temp dir by the `examples` fixture
 T0_DAYS = 20756.583333  # 2026-10-30T14:00Z, the examples' "now"
 INTAKE = "https://cvd.example.org/mcp"
 ALL = [("finding-l1", 1), ("finding-l2", 2), ("finding-l3", 3), ("patch-l1", 1), ("patch-l2", 2), ("patch-l3", 3)]
 
 
 @pytest.fixture(scope="session", autouse=True)
-def examples():
-    subprocess.run([sys.executable, str(ROOT / "tools" / "make_examples.py")], check=True, capture_output=True)
+def examples(tmp_path_factory):
+    global EX
+    EX = tmp_path_factory.mktemp("examples")
+    subprocess.run([sys.executable, str(ROOT / "tools" / "make_examples.py"), str(EX)], check=True, capture_output=True)
 
 
 def load(name):
@@ -160,9 +163,9 @@ def test_merkle_tamper_and_inclusion():
     """VSLA-F-4."""
     leaves = v.transcript_leaves(load("leaves.json"))
     root = v.merkle_root(leaves)
-    proof = v.inclusion_proof(leaves, 4)
-    assert v.verify_inclusion(leaves[4], proof, root)
-    bad = list(leaves); bad[4] = bad[4].replace(b'"exit":1', b'"exit":0')
+    proof = v.inclusion_proof(leaves, 5)
+    assert v.verify_inclusion(leaves[5], proof, root)
+    bad = list(leaves); bad[5] = bad[5].replace(b'"exit":1', b'"exit":0')
     assert v.merkle_root(bad) != root
     assert v.merkle_root(leaves[:-1]) != root and v.merkle_root(leaves[::-1]) != root
 
@@ -231,6 +234,24 @@ def test_receiver_classifier_and_subject_coverage_gate_l2():
     assert res.verified == 1 and res.pillars["evidence"].failed == "E7"
 
 
+def test_finding_l2_requires_a_passing_control_execution():
+    """VSLA-P-4 control: `import subject; assert False` fails at every revision, so a re-execution that only shows the
+    test failing cannot tell it from a real finding. E7 also needs the unchanged test to pass at a control (a reference
+    revision or a candidate fix), which shows the verdict depends on the subject's behaviour."""
+    kw = inputs("finding-l2"); kw.pop("receipt")
+    rx = load("reexecution.json")
+    assert rx["control"]["passed"] is True and rx["control"]["testUnchanged"] is True
+    res = v.verify(load("finding-l2.dsse.json"), **kw)
+    assert check(res, "E7").ok and res.pillars["evidence"].level >= 2 and "control=candidate-fix:passed" in check(res, "E7").detail
+    for bad in ({k: x for k, x in rx.items() if k != "control"},                   # no control: the test may fail on demand
+                {**rx, "control": {**rx["control"], "passed": False}},           # fails everywhere: assert False
+                {**rx, "control": {**rx["control"], "testUnchanged": False}},    # the "fix" edited the test
+                {**rx, "control": {**rx["control"], "kind": "finder-asserted"}}):
+        kw["reexecution"] = bad
+        res = v.verify(load("finding-l2.dsse.json"), **kw)
+        assert res.verified == 1 and res.pillars["evidence"].failed == "E7"
+
+
 def test_required_isolation_class_gates_e7():
     """VSLA-P-11: a policy that requires vm isolation does not accept a re-execution in a process sandbox."""
     kw = inputs("finding-l2"); kw.pop("receipt")
@@ -253,6 +274,34 @@ def test_finder_asserted_review_does_not_satisfy_e8():
     assert v.verify(load("patch-l2.dsse.json"), **kw).pillars["evidence"].failed == "E8"
     kw["reexecution"] = {**load("reexecution-patch.json"), "scope": "mixed"}   # touches CI/build/fixtures: capped at L1
     assert v.verify(load("patch-l2.dsse.json"), **kw).pillars["evidence"].failed == "E8"
+
+
+def test_receiver_review_families_do_not_rest_on_the_finders_mbom():
+    """VSLA-P-10: below L3 the MBOM's families are the finder's word, so a finder that mislabels its patcher could steer
+    the receiver into reviewing with the patcher's own family. With any API-served or unattested model in the MBOM,
+    E8 needs two approving receiver reviewers of two distinct families, neither of them any family the MBOM declares;
+    a mislabel can then collide with at most one. The verifier computes this; the receipt's distinctFamily flag alone
+    does not satisfy it."""
+    kw = inputs("patch-l2"); kw.pop("receipt")
+    rx = load("reexecution-patch.json")
+    stmt = v.envelope_payload(load("patch-l2.dsse.json"))
+    declared = {m["family"] for m in stmt["predicate"]["mbom"]["models"]}
+    assert any(m["serving"] == "api" for m in stmt["predicate"]["mbom"]["models"])
+    fams = [r["family"] for r in rx["review"]["reviewers"]]
+    assert len(set(fams)) == 2 and not set(fams) & declared
+    assert check(v.verify(load("patch-l2.dsse.json"), **kw), "E8").ok
+    one = {**rx["review"], "reviewers": rx["review"]["reviewers"][:1]}                         # one reviewer: a mislabel could match it
+    same = {**rx["review"], "reviewers": [rx["review"]["reviewers"][0]] * 2}                    # two reviewers, one family
+    declared_family = {**rx["review"], "reviewers": [{**rx["review"]["reviewers"][0], "family": sorted(declared)[0]}, rx["review"]["reviewers"][1]]}
+    dissent = {**rx["review"], "reviewers": [*rx["review"]["reviewers"], {**rx["review"]["reviewers"][0], "family": "other", "approved": False}]}
+    # the family is derived from provider and model name as well as read from the label: a reviewer labelled "other"
+    # that is in fact a model of a declared family does not count, and neither does a verdict that names no model
+    relabelled = {**rx["review"], "reviewers": [{**rx["review"]["reviewers"][0], "family": "other", "provider": "anthropic", "model": "claude-opus-5-5"}, rx["review"]["reviewers"][1]]}
+    unnamed = {**rx["review"], "reviewers": [{k: x for k, x in r.items() if k not in ("model", "version")} for r in rx["review"]["reviewers"]]}
+    assert v.model_families("anthropic", "claude-opus-5-5", "other") == {"other", "claude"}
+    for review in (one, same, declared_family, dissent, relabelled, unnamed):
+        kw["reexecution"] = {**rx, "review": review}
+        assert not check(v.verify(load("patch-l2.dsse.json"), **kw), "E8").ok
 
 
 def test_non_source_paths():
@@ -473,12 +522,12 @@ def test_countersigners_are_counted_per_operator():
     assert v.trust_score(ents, now_days=T0_DAYS)["countersigners"] == 2
 
 
-def test_trust_score_rubric_v11():
+def test_trust_score_rubric_v13():
     ring = v.Keyring.load(EX / "keyring.json")
     bodies, _ = v.verified_ledger(load("ledger.json"), ring)
     ts = v.trust_score(bodies, now_days=T0_DAYS)
     assert ts["n"] == 11 and ts["accepted"] == 10 and ts["rejected"] == 1 and ts["countersigners"] == 3 and ts["over_claims"] == 1
-    assert abs(ts["score"] - 0.8645) < 1e-3
+    assert abs(ts["score"] - 0.8799) < 1e-3
     assert v.trust_score([], now_days=T0_DAYS)["score"] == 0.0
     # neutral outcomes neither pump nor sink; disqualifying outcomes zero the score; withdrawing is not penalised
     dup = [*bodies, *[{**bodies[0], "outcome": "duplicate"} for _ in range(20)]]
@@ -492,9 +541,102 @@ def test_trust_score_rubric_v11():
     one = [*bodies, {**bodies[-1], "outcome": "rejected"}]
     ten = [*bodies, *[{**bodies[-1], "outcome": "rejected"} for _ in range(10)]]
     assert v.trust_score(ten, now_days=T0_DAYS)["score"] < v.trust_score(one, now_days=T0_DAYS)["score"]
-    # a vouch counts toward n and m but not toward accepted
+    # a disqualifying outcome is permanent for the key chain it was written against: neither later volume (it used to
+    # fall out of the 50-entry window) nor time (a 365-day lookback let it age out on the very key that carried the
+    # good history) washes it out. A fresh start is a key with no successor entry, which starts where a new key starts.
+    retracted = {**bodies[-1], "outcome": "retracted", "at": T0_DAYS - 100}
+    later = [{**bodies[-1], "outcome": "accepted", "at": T0_DAYS - 99 + i} for i in range(60)]
+    assert v.trust_score([*bodies, retracted, *later], now_days=T0_DAYS)["score"] == 0.0
+    assert v.trust_score([*bodies, {**retracted, "at": T0_DAYS - 4000}, *later], now_days=T0_DAYS)["score"] == 0.0
+    # a vouch adds a countersigner (m) but is not an outcome: it neither counts toward n nor lowers precision
     vouched = [{**bodies[0], "vouched": True, "countersigner": "maintainer:new/project"}]
-    assert v.trust_score(vouched, now_days=T0_DAYS)["accepted"] == 0 and v.trust_score(vouched, now_days=T0_DAYS)["n"] == 1
+    assert v.trust_score(vouched, now_days=T0_DAYS)["accepted"] == 0 and v.trust_score(vouched, now_days=T0_DAYS)["n"] == 0
+    two = [b for b in bodies if b["countersigner"] == bodies[0]["countersigner"] and b["outcome"] == "accepted"]
+    with_vouch = v.trust_score([*two, *vouched], now_days=T0_DAYS)
+    assert with_vouch["countersigners"] == v.trust_score(two, now_days=T0_DAYS)["countersigners"] + 1
+    assert with_vouch["components"]["P"] == 1.0
+
+
+def test_one_rejection_weighs_by_history_size():
+    """Recency is scaled by n: one fresh rejection against 49 acceptances must not drop an established finder below the
+    floor (it did: score 0.49), while one against four still does, and ten recent rejections still hurt more than one."""
+    base = {"outcome": "accepted", "track": "finding", "claimed": 2, "verified": 2}
+    cs = ["platform:a.example", "maintainer:b.example", "platform:c.example"]
+    def ledger(n_acc):
+        return [{**base, "countersigner": cs[i % 3], "at": T0_DAYS - 200 + i} for i in range(n_acc)]
+    fresh = {**base, "outcome": "rejected", "countersigner": cs[0], "at": T0_DAYS}
+    assert v.meets_floor(v.trust_score([*ledger(49), fresh], now_days=T0_DAYS))[0]
+    assert not v.meets_floor(v.trust_score([*ledger(4), fresh], now_days=T0_DAYS))[0]
+    ten = v.trust_score([*ledger(49), *[fresh] * 10], now_days=T0_DAYS)["score"]
+    assert ten < v.trust_score([*ledger(49), fresh], now_days=T0_DAYS)["score"]
+
+
+def test_recency_is_smooth_and_does_not_saturate():
+    """Rubric v1.3, R = exp(-0.25 * sum_i exp(-r_i/30) / max(1, n/10)). The capped form gave R = 0.5 for one same-day
+    rejection and for ten; the smooth form separates them at every count, keeps a strong short record above the floor
+    after one fresh rejection, and takes it below after two or more."""
+    base = {"outcome": "accepted", "track": "finding", "claimed": 2, "verified": 2}
+    cs = ["platform:a.example", "maintainer:b.example", "platform:c.example"]
+    acc = [{**base, "countersigner": cs[i % 3], "at": T0_DAYS - 200 + i} for i in range(10)]
+    fresh = {**base, "outcome": "rejected", "countersigner": cs[0], "at": T0_DAYS}
+    R = lambda k: v.trust_score([*acc, *[fresh] * k], now_days=T0_DAYS)["components"]["R"]
+    assert R(0) == 1.0 and abs(R(1) - math.exp(-0.25 / 1.1)) < 1e-3
+    assert all(R(k + 1) < R(k) for k in range(12))                       # never saturates
+    assert v.meets_floor(v.trust_score([*acc, fresh], now_days=T0_DAYS))[0]
+    assert not v.meets_floor(v.trust_score([*acc, fresh, fresh, fresh], now_days=T0_DAYS))[0]
+    old = {**fresh, "at": T0_DAYS - 365}
+    assert v.trust_score([*acc, old], now_days=T0_DAYS)["components"]["R"] > 0.999   # an old rejection has decayed
+
+
+def test_outcome_commitments_make_omission_visible_to_any_platform():
+    """VSLA-P-18 / V-8 (issue 14): a countersigner commits each outcome to a transparency log, digests only. A verifier
+    that pins the log requires an opening for every commitment under the finder's key chain and track, so a finder that
+    drops another platform's rejection is caught by a platform that never saw it; committed entries are dated by the
+    log, not by their countersigner; with commitments required, an entry no pinned log holds does not count."""
+    kw = inputs("finding-l2")
+    ledger = load("ledger.json")
+    view = load("outcome-log.json")
+    ring = kw["keyring"]
+    assert len(v.verify_outcome_log(view, ring)) == len(ledger) + len(load("ledger-patch.json"))
+    res = v.verify(load("finding-l2.dsse.json"), **kw, outcome_logs=[view], require_commitments=True)
+    assert res.verified == 2 and "0 unopened" in check(res, "I4").detail
+    # the finder trims the rejection another platform wrote, and re-roots its statement over the trimmed ledger
+    rejected = next(i for i, e in enumerate(ledger) if v.canonical_payload(e)["outcome"] == "rejected")
+    trimmed = ledger[:rejected] + ledger[rejected + 1:]
+    fk, ring2, env, stmt = pinned_finder("finding-l2")
+    assert v.verify(load("finding-l2.dsse.json"), **{**kw, "ledger_entries": trimmed, "outcome_logs": [view]}).verified == 1
+    i4 = check(v.verify(load("finding-l2.dsse.json"), **{**kw, "ledger_entries": trimmed, "outcome_logs": [view]}), "I4")
+    assert not i4.ok and "1 outcome(s) committed in a pinned log are not opened" in i4.detail
+    # a view whose leaves were edited, or signed by an unpinned log, verifies as nothing; required commitments then fail
+    forged = {**view, "leaves": view["leaves"][:-1]}
+    assert v.verify_outcome_log(forged, ring) is None
+    assert not check(v.verify(load("finding-l2.dsse.json"), **kw, outcome_logs=[forged], require_commitments=True), "I4").ok
+    assert not check(v.verify(load("finding-l2.dsse.json"), **kw, require_commitments=True), "I4").ok
+    # the commitment is digests only: no project, statement or outcome appears in the log
+    assert set(view["leaves"][0]) == {"finder", "track", "entry", "integratedTime"}
+
+
+def test_result_reports_the_pillar_vector():
+    """VSLA-V-9 (issue 15): the verified level is the minimum, and it is reported with each pillar's level and what the
+    Environment level rests on, so an API-served pipeline with strong evidence and identity is distinguishable."""
+    res = v.verify(load("finding-l2.dsse.json"), **inputs("finding-l2"))
+    d = res.to_dict()
+    assert d["verified"] == 2 == min(d["levels"].values()) and d["levels"]["environment"] == 2 and d["environmentBasis"] == "api-served"
+    assert d["summary"].startswith("Finding L2 (Evidence L") and "Environment L2, api-served" in d["summary"]
+    l3 = v.verify(load("finding-l3.dsse.json"), **inputs("finding-l3")).to_dict()
+    assert l3["verified"] == 3 and l3["environmentBasis"] == "signed-quote"
+
+
+def test_device_testbed_isolation_classes():
+    """A reproduction on a named emulator or hardware-in-the-loop rig is a re-execution off the platform's host: it
+    meets a `vm` requirement; a process sandbox does not."""
+    kw = inputs("finding-l2"); kw.pop("receipt")
+    rx = load("reexecution.json")
+    for iso in ("emulated", "hardware-in-the-loop"):
+        kw["reexecution"] = {**rx, "sandbox": {"backend": "plc-rig-3", "isolation": iso, "testbed": "plc-rig-3"}}
+        assert check(v.verify(load("finding-l2.dsse.json"), **kw, require_isolation="vm"), "E7").ok
+    kw["reexecution"] = {**rx, "sandbox": {"backend": "local", "isolation": "process"}}
+    assert not check(v.verify(load("finding-l2.dsse.json"), **kw, require_isolation="vm"), "E7").ok
 
 
 def test_revoked_finder_key_fails_i1():
@@ -591,11 +733,11 @@ def test_cli_runs():
                           "--expectations", str(EX / "expectations.json"), "--report", str(EX / "report.json"), "--leaves", str(EX / "leaves.json"),
                           "--ledger", str(EX / "ledger.json"), "--receipt", str(EX / "finding-l2.receipt.dsse.json"), "--require-anchor",
                           "--intake", INTAKE, "--platform-key", "platform:cvd.example.org"], capture_output=True, text=True)
-    assert out.returncode == 0 and "verified L2" in out.stderr, out.stderr
+    assert out.returncode == 0 and "verified Finding L2 (" in out.stderr, out.stderr
     out = subprocess.run([sys.executable, str(ROOT / "tools" / "vsla_verify.py"), str(EX / "patch-l2.dsse.json"), "--keyring", str(EX / "keyring.json"),
                           "--expectations", str(EX / "expectations.json"), "--ledger", str(EX / "ledger.json"), "--receipt", str(EX / "patch-l2.receipt.dsse.json"),
                           "--intake", INTAKE], capture_output=True, text=True)
-    assert out.returncode == 0 and "verified L1" in out.stderr, out.stderr     # a finding ledger on a patch statement
+    assert out.returncode == 0 and "verified Patch L1 (" in out.stderr, out.stderr     # a finding ledger on a patch statement
 
 
 # ----------------------------------------------------------------------------- round 3: one evaluation instant, key lifecycle, DSSE, depth
