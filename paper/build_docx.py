@@ -364,7 +364,7 @@ def layout(path: Path, info: dict, mark_png: Path) -> None:
     r = p.add_run("1,2"); font(r, SERIF, 10); r.font.superscript = True
     font(p.add_run("    Kyle Quest"), SERIF, 10, bold=True)
     r = p.add_run("3"); font(r, SERIF, 10); r.font.superscript = True
-    font(p.add_run("    Jaafer Rahmani    Anh Nguyen The    Ken Huang"), SERIF, 10, bold=True)
+    font(p.add_run("    Jaafer Rahmani    Anh Nguyen The    Martin Frasch    Phil Bradford    Angel Saad Gomez    Joel Hillier    Tim Bansemer    Ken Huang"), SERIF, 10, bold=True)
     place(p._p)
     p = para(doc, after=6)
     p.paragraph_format.tab_stops.add_tab_stop(Inches(TEXT_W), WD_TAB_ALIGNMENT.RIGHT)
