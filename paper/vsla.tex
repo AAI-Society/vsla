@@ -30,7 +30,7 @@
 \newcommand{\lvl}[1]{\textbf{L#1}}
 
 \title{\vsla: Supply-chain Levels for\\Machine-to-Machine Vulnerability Disclosure}
-\author{Jim Schwoebel\\Quome, Inc.\ and Advanced AI Society\\\texttt{jim@quome.com}\and Kyle Quest\\Autonomous Plane Inc.}
+\author{Jim Schwoebel\\Quome, Inc.\ and Advanced AI Society\\\texttt{jim@quome.com}\and Kyle Quest\\Autonomous Plane Inc.\and Jaafer Rahmani\and Anh Nguyen The\and Ken Huang}
 \date{December 4, 2026 \quad\textit{draft v1.0, revision 5}}
 
 % ------------------------------------------------------------------ cover page
@@ -81,14 +81,15 @@
 \vspace*{4.6cm}
 
 {\small\noindent
-\textbf{Jim Schwoebel}\textsuperscript{1,2} \quad \textbf{Kyle Quest}\textsuperscript{3}\hfill\texttt{github.com/AAI-Society/vsla}
+\textbf{Jim Schwoebel}\textsuperscript{1,2} \quad \textbf{Kyle Quest}\textsuperscript{3} \quad \textbf{Jaafer Rahmani} \quad \textbf{Anh Nguyen The} \quad \textbf{Ken Huang}
 
 \smallskip\noindent
 {\footnotesize
 \textsuperscript{1}\,Quome, Inc. \quad
 \textsuperscript{2}\,Advanced AI Society, \url{https://advancedaisociety.org} \quad
 \textsuperscript{3}\,Autonomous Plane Inc.
-\hfill\texttt{jim@quome.com}}}
+
+\smallskip\noindent\texttt{github.com/AAI-Society/vsla}\hfill\texttt{jim@quome.com}}}
 
 \vspace{0.7em}
 \noindent\textcolor{aailime}{\rule{\textwidth}{1.6pt}}
@@ -965,9 +966,9 @@ code, even on a private fork, is lawful only under authorisation or safe harbour
 rather than leave it implied.
 
 \paragraph{Preliminary measurements from review.} None of the above has been measured in a pilot. During public
-review of this draft one reviewer, Jaafer Rahmani, ran the reviewer step in isolation and contributed the results. We
-report them as his measurements on small sets, not as pilot results; the cases are to be published with the pilots'
-adversarial set. He rebuilt qudisclose's reviewer call (its prompt, the report, the diff and the test output, at commit
+review of an earlier draft one of us (J.R.), then a reviewer, ran the reviewer step in isolation. We
+report the results as measurements on small sets, not as pilot results; the cases are to be published with the pilots'
+adversarial set. The test rebuilt qudisclose's reviewer call (its prompt, the report, the diff and the test output, at commit
 \texttt{a3e24ae}) and tested paired correct and incomplete fixes for 23 vulnerable programs across 13 CWE classes.
 Each incomplete fix blocked the reported input and passed the reproduction and the suite, while the variant named in
 the report still worked, confirmed by execution. By majority vote over three runs, both reviewers tested, the
@@ -1133,10 +1134,9 @@ discovery, is the binding constraint on machine-speed security, the argument tha
 testing costs on an ecosystem and expose vulnerabilities prematurely, the discussion of bounties and
 authoritative channels, and the suggestion of a partner-hosted pilot with a project that already accepts
 machine-generated patches; and Manish Bhatt, who made that connection. Jim Schwoebel also thanks his research
-collaborators on prompt-injection and healthcare security benchmarks over the past two years. Ken Huang, Jaafer
-Rahmani and Anh Nguyen The reviewed the public draft; their comments changed the trust rubric, the reviewer rules, the
-bill of materials, the threat mapping and the pilot design, and Jaafer Rahmani contributed the measurements in
-Section~\ref{sec:pilots}. Ingrida (\texttt{@ingridaquome}) and Rome Thorstenson contributed the pull requests and
+collaborators on prompt-injection and healthcare security benchmarks over the past two years. Jaafer Rahmani, Anh Nguyen The and Ken Huang joined
+as authors after reviewing the public draft: their comments changed the trust rubric, the reviewer rules, the bill of
+materials, the threat mapping and the pilot design. Ingrida (\texttt{@ingridaquome}) and Rome Thorstenson contributed the pull requests and
 issues that closed the control-run, identity-reset, reviewer-diversity and split-view gaps. Hart Montgomery and Erkan
 Tairi are co-authors of the companion paper, whose formalization found requirements this design had left implicit.
 Errors and opinions are the authors'.

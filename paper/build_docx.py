@@ -364,7 +364,7 @@ def layout(path: Path, info: dict, mark_png: Path) -> None:
     r = p.add_run("1,2"); font(r, SERIF, 10); r.font.superscript = True
     font(p.add_run("    Kyle Quest"), SERIF, 10, bold=True)
     r = p.add_run("3"); font(r, SERIF, 10); r.font.superscript = True
-    font(p.add_run("\tgithub.com/AAI-Society/vsla"), MONO, 9)
+    font(p.add_run("    Jaafer Rahmani    Anh Nguyen The    Ken Huang"), SERIF, 10, bold=True)
     place(p._p)
     p = para(doc, after=6)
     p.paragraph_format.tab_stops.add_tab_stop(Inches(TEXT_W), WD_TAB_ALIGNMENT.RIGHT)
@@ -374,7 +374,7 @@ def layout(path: Path, info: dict, mark_png: Path) -> None:
     font(p.add_run("https://advancedaisociety.org"), MONO, 8)
     r = p.add_run("    3"); font(r, SERIF, 8); r.font.superscript = True
     font(p.add_run(" Autonomous Plane Inc."), SERIF, 8)
-    font(p.add_run("\tjim@quome.com"), MONO, 8)
+    font(p.add_run("\tgithub.com/AAI-Society/vsla  ·  jim@quome.com"), MONO, 8)
     place(p._p)
     p = para(doc, after=8)
     borders(p._p.get_or_add_pPr(), "w:pBdr", bottom=(LIME, 13))
