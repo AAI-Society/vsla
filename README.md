@@ -122,7 +122,7 @@ number from the same ledger, and it lists the ways it can be gamed and what it d
 
 <p align="center"><img src="figures/fig-threats.svg" width="860" alt="Where each threat stops"></p>
 
-The full table of 25 rows, with residual risks, is in [threats.md](spec/v1.0/threats.md). Three words are used
+The full table of 26 threats, with residual risks, is in [threats.md](spec/v1.0/threats.md). Three words are used
 precisely: *defeated* (detected mechanically, treated as L0), *mitigated* (costlier, still possible) and
 *recorded* (it succeeds and is attributable afterwards). Most of what VSLA does is the second and third kind.
 Prompt injection is mitigated at every level and eliminated at none; a hunter that never discloses is out of
@@ -180,12 +180,21 @@ self-hosted weights. Details in the [paper](paper/vsla.pdf), section 9.
 ```
 spec/v1.0/        levels · tracks · requirements (VSLA-F/P/V ids) · provenance · verification · threats · trust-rubric · faq
 schema/           vsla-provenance-v1.schema.json · examples/ (signed statements, DSSE receipts, keyring, expectations, ledger, leaves)
-tools/            vsla_verify.py (reference verifier: RFC 8785 JSON, Merkle, DSSE, rubric v1.2) · make_examples.py
-paper/            vsla.tex → vsla.pdf (tectonic) · build_docx.py → vsla.docx (for comments)
+tools/            vsla_verify.py (reference verifier: RFC 8785 JSON, Merkle, DSSE, rubric v1.3) · make_examples.py
+paper/            vsla.tex → vsla.pdf (tectonic) · build_docx.py → vsla.docx (for comments) · formal/ (the companion formal paper)
 figures/          build_figures.py · style.py · fig-*.svg · pdf/ (for the paper)
 assets/           logo.svg · banner.svg
 tests/            the reference verifier against the examples
 ```
+
+Two papers describe VSLA. [paper/vsla.pdf](paper/vsla.pdf) is the design. [paper/formal/vsla-formal.pdf](paper/formal/vsla-formal.pdf),
+with Hart Montgomery and Erkan Tairi, is the formal treatment: a syntax, an adversarial model and a theorem per level,
+with the limits proved as carefully as the guarantees. Each cites the other.
+
+A verifier reports the level with each pillar's level beside it, for example
+`Finding L2 (Evidence L2 · Identity L2 · Environment L2, api-served)`, so a reader can see which pillar set the
+minimum. `--outcome-log` checks a ledger against the commitments a transparency log holds for the finder's key, and
+`--require-commitments` counts only committed entries.
 
 Regenerate everything: `python figures/build_figures.py && python tools/make_examples.py && (cd paper && tectonic vsla.tex)`.
 

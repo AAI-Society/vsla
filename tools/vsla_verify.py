@@ -706,7 +706,7 @@ def public_hex(pub: Ed25519PublicKey) -> str:
     return pub.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
 
 
-# ----------------------------------------------------------------------------- trust rubric (v1.1)
+# ----------------------------------------------------------------------------- trust rubric (v1.3)
 
 DISQUALIFYING = {"non-authoritative-release", "ledger-fork", "retracted"}
 NEGATIVE = {"rejected", "false-positive"}

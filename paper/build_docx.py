@@ -2,7 +2,7 @@
 
 Run: python paper/build_docx.py     (needs tectonic, rsvg-convert, python-docx, and pandoc on PATH or pypandoc_binary)
 
-The PDF stays the paper of record. pandoc converts the text, formulas, table and figures; this script then lays the
+The PDF stays the paper of record. pandoc converts the text, tables and figures, with formulas set as text so that Google Docs keeps them; this script then lays the
 result out to match the PDF: the cover band, the summary boxes, the abstract page, serif justified body, run-in
 paragraph headings, booktabs-style table and figure widths. Section, figure, table and citation numbers are written in
 as text, taken from the same LaTeX run that builds the PDF, so the two agree."""
@@ -123,8 +123,48 @@ def prepare(src: str, num: dict[str, str]) -> tuple[str, dict]:
 
     tex = tex.replace(r"\vsla{}", "VSLA").replace(r"\vsla", "VSLA").replace(r"\slsa{}", "SLSA").replace(r"\slsa", "SLSA")
     tex = re.sub(r"\\lvl\{(\d)\}", r"\\textbf{L\1}", tex)
+    tex = unmath(tex)
     tex = re.sub(r"\\includegraphics(\[[^\]]*\])?\{\.\./figures/pdf/(fig-[\w-]+)\.pdf\}", r"\\includegraphics{\2.png}", tex)
     return tex, info
+
+
+def plain_math(m: str) -> str:
+    """One formula as LaTeX text, with no math mode in it.
+
+    pandoc writes math as Office Math, which Word shows and Google Docs drops on import, taking the formula and every
+    inline value with it. The paper's math is light enough to set as text, which survives both and can be commented on."""
+    m = re.sub(r"\\(?:!|,|;|textstyle|displaystyle)", " ", m)
+    m = re.sub(r"\\(?:[bB]ig+[lrm]?|left|right)\s*", "", m)
+    m = re.sub(r"\\text\{([^}]*)\}", r"\1", m)
+    m = re.sub(r"\\t?frac\{([^{}]*)\}\{([^{}]*)\}", r"\1/\2", m)
+    m = re.sub(r"\\t?frac(\d)(\d)", r"\1/\2", m)
+    m = re.sub(r"\\sum_(\w)", "Σ\\\\textsubscript{\\1} ", m)
+    m = re.sub(r"\^\{([^{}]*)\}", r"QQHAT(\1)", m)
+    m = re.sub(r"_\{?(\w)\}?", r"\\textsubscript{\1}", m)
+    m = m.replace("QQHAT", r"\textasciicircum{}")
+    for a, b in ((r"\cdot", "·"), (r"\times", "×"), (r"\ge", "≥"), (r"\le", "≤"), (r"\qquad", "~~~~~~"), (r"\quad", "~~~"),
+                 (r"\min", "min"), (r"\max", "max"), (r"\exp", "exp"), ("&", " "), ("-", "−")):
+        m = m.replace(a, b)
+    return re.sub(r"[ \t]+", " ", m).strip()
+
+
+def unmath(tex: str) -> str:
+    """Replace every display and inline formula by text (see plain_math)."""
+    def cases(m: re.Match) -> str:
+        rows = [r.split("&") for r in m.group(1).split(r"\\") if r.strip()]
+        return "; ".join(f"{v.strip()} {cond.strip().rstrip(',.')}" for v, cond in rows) + "."
+
+    def display(m: re.Match) -> str:
+        body = re.sub(r"\\begin\{cases\}(.*?)\\end\{cases\}", cases, m.group(1), flags=re.S)
+        lines = [plain_math(x).rstrip(",").replace("..", ".") for x in body.split(r"\\") if x.strip()]
+        return "\\begin{quote}\n" + "\n\n".join(lines) + "\n\\end{quote}\n"
+
+    tex = re.sub(r"\\begin\{align\*\}(.*?)\\end\{align\*\}", display, tex, flags=re.S)
+
+    def inline(m: re.Match) -> str:
+        out = plain_math(m.group(1))
+        return rf"\emph{{{out}}}" if re.fullmatch(r"[A-Za-z]+(\\textsubscript\{\w\})?", out) else out
+    return re.sub(r"(?<!\\)\$([^$\n]+)\$", inline, tex)
 
 
 # ----------------------------------------------------------------------------- Word side
@@ -322,6 +362,8 @@ def layout(path: Path, info: dict, mark_png: Path) -> None:
     p.paragraph_format.tab_stops.add_tab_stop(Inches(TEXT_W), WD_TAB_ALIGNMENT.RIGHT)
     font(p.add_run("Jim Schwoebel"), SERIF, 10, bold=True)
     r = p.add_run("1,2"); font(r, SERIF, 10); r.font.superscript = True
+    font(p.add_run("    Kyle Quest"), SERIF, 10, bold=True)
+    r = p.add_run("3"); font(r, SERIF, 10); r.font.superscript = True
     font(p.add_run("\tgithub.com/AAI-Society/vsla"), MONO, 9)
     place(p._p)
     p = para(doc, after=6)
@@ -330,6 +372,8 @@ def layout(path: Path, info: dict, mark_png: Path) -> None:
         r = p.add_run(sup); font(r, SERIF, 8); r.font.superscript = True
         font(p.add_run(text), SERIF, 8)
     font(p.add_run("https://advancedaisociety.org"), MONO, 8)
+    r = p.add_run("    3"); font(r, SERIF, 8); r.font.superscript = True
+    font(p.add_run(" Autonomous Plane Inc."), SERIF, 8)
     font(p.add_run("\tjim@quome.com"), MONO, 8)
     place(p._p)
     p = para(doc, after=8)

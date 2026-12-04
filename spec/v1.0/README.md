@@ -40,7 +40,7 @@ requires distinct two-operator co-signers, enforces canonical payloads, adds the
 not prove. The revision changed what the levels mean in several places: the
 threat table now distinguishes defeated from mitigated from recorded; a self-reported ledger summary no longer
 counts; the receiver's own classifier, coverage check and review replace the finder's flags at L2; the rubric
-is v1.1; the receipt and ledger entry are DSSE envelopes over RFC 8785 JSON; the enclave key is derived from
+is v1.3; the receipt and ledger entry are DSSE envelopes over RFC 8785 JSON; the enclave key is derived from
 the quote rather than pinned; API-served models cap the Environment pillar at L2; and isolation, admission,
 scope, authorization, profile and key-lifecycle requirements were added. Nothing has been measured yet.
 

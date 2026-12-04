@@ -11,8 +11,23 @@ the attacker controls. Three words are used precisely:
 - **Mitigated at Ln**: the level raises the attack's cost or narrows it; the attack can still succeed.
 - **Recorded at Ln**: the attack succeeds; the level makes it attributable to an identity after the fact.
 
-The first draft of this table said "defeated" in several rows where only "mitigated" or "recorded" is true.
-The rows are corrected below; the difference is the point of the table.
+Most rows are "mitigated" or "recorded", not "defeated"; the difference is the point of the table. The companion
+formal paper ([paper/formal](../../paper/formal/)) defines the three words against an adversary and derives each row.
+
+## The threats on the MAESTRO layers
+
+For readers who model agentic systems with the Cloud Security Alliance's MAESTRO framework, each threat is placed
+at the layer where it enters. Several cross layers.
+
+| MAESTRO layer | VSLA threats |
+|---|---|
+| 7 Agent ecosystem | T3, T5, T16, T20, T21, T22, T26 |
+| 6 Security and compliance | T6, T24 |
+| 5 Evaluation and observability | T1, T2, T7, T12, T13 |
+| 4 Deployment and infrastructure | T8, T11, T17, T18, T25 |
+| 3 Agent frameworks | T10, and the skills, MCP servers and tools loaded at run time (VSLA-F-21) |
+| 2 Data operations | T14, T19 |
+| 1 Foundation models | T4, T9, T15, T23 |
 
 ## The attacker is the finder or its operator
 

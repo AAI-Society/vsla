@@ -207,6 +207,7 @@ def main(out: Path = DEFAULT_OUT) -> None:
         "| `expectations.json` | the receiver's reference values: harness digests per version, allowlisted measurements |\n"
         "| `report.json` | the report the subject digest is computed from |\n"
         "| `leaves.json` | the transcript leaves behind the Merkle root (leaf 0 measures, leaf 6 verifies) |\n"
+        "| `outcome-log.json` | an outcome log view (VSLA-P-18): one commitment per countersigned ledger entry on both tracks, digests only, under a checkpoint signed by the pinned log key; pass it with `--outcome-log` |\n"
         "| `ledger.json`, `ledger-patch.json` | the finder's ledgers, one per track: DSSE entries countersigned by three pinned keys, each naming the finder's key and the track; no entry carries an index (the finder's operator owns the order) |\n"
         "| `reexecution.json`, `reexecution-patch.json` | a verifier's own re-execution result, per track |\n\n"
         "```bash\npython tools/vsla_verify.py schema/examples/finding-l3.dsse.json --keyring schema/examples/keyring.json \\\n"

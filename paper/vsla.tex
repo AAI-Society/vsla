@@ -22,6 +22,7 @@
 \colorlet{teal}{aaidarklime}
 \colorlet{violet}{aaiink}
 \setlist{nosep}
+\emergencystretch=2em
 \renewcommand{\topfraction}{0.92}\renewcommand{\bottomfraction}{0.6}\renewcommand{\textfraction}{0.06}\renewcommand{\floatpagefraction}{0.75}
 \setcounter{topnumber}{3}\setcounter{totalnumber}{4}
 \newcommand{\vsla}{\textsc{vsla}}
@@ -29,8 +30,8 @@
 \newcommand{\lvl}[1]{\textbf{L#1}}
 
 \title{\vsla: Supply-chain Levels for\\Machine-to-Machine Vulnerability Disclosure}
-\author{Jim Schwoebel\\Quome, Inc.\ and Advanced AI Society\\\texttt{jim@quome.com}}
-\date{October 30, 2026 \quad\textit{draft v1.0}}
+\author{Jim Schwoebel\\Quome, Inc.\ and Advanced AI Society\\\texttt{jim@quome.com}\and Kyle Quest\\Autonomous Plane Inc.}
+\date{December 4, 2026 \quad\textit{draft v1.0, revision 5}}
 
 % ------------------------------------------------------------------ cover page
 \newcommand{\glance}[3]{%
@@ -65,7 +66,7 @@
     {\sffamily\bfseries\footnotesize\color{aailime}%
      ADVANCED AI SOCIETY\\[3pt]
      {\normalfont\sffamily\footnotesize\color{aaimuted}
-      Draft v1.0, revision 4 $\cdot$ October 2026}};
+      Draft v1.0, revision 5 $\cdot$ December 2026}};
   \node[anchor=north west, inner sep=0pt, text width=\textwidth]
     at ([xshift=1.05in, yshift=-2.55cm]current page.north west)
     {\sffamily\bfseries\fontsize{21.5}{26}\selectfont\color{aaipaper}%
@@ -80,12 +81,13 @@
 \vspace*{4.6cm}
 
 {\small\noindent
-\textbf{Jim Schwoebel}\textsuperscript{1,2}\hfill\texttt{github.com/AAI-Society/vsla}
+\textbf{Jim Schwoebel}\textsuperscript{1,2} \quad \textbf{Kyle Quest}\textsuperscript{3}\hfill\texttt{github.com/AAI-Society/vsla}
 
 \smallskip\noindent
 {\footnotesize
 \textsuperscript{1}\,Quome, Inc. \quad
-\textsuperscript{2}\,Advanced AI Society, \url{https://advancedaisociety.org}
+\textsuperscript{2}\,Advanced AI Society, \url{https://advancedaisociety.org} \quad
+\textsuperscript{3}\,Autonomous Plane Inc.
 \hfill\texttt{jim@quome.com}}}
 
 \vspace{0.7em}
@@ -103,7 +105,7 @@
 \noindent
 \glance{teal}{Pillars, levels, tracks}{Evidence, Identity and Environment are asked of every disclosure; \lvl{0} Unattested to \lvl{3} Hardened; a Finding track and a Patch track. The weakest pillar sets the level.}\hfill
 \glance{violet}{Claimed is not verified}{A receiver recomputes the level from pinned keys, expectations and its own re-execution. Every check is external or structural; nothing self-reported stands in for an input.}\hfill
-\glance{ink}{Probed, not asserted}{Five reviews over three rounds attacked the verifier, rubric and ledger. Every attack is now a failing test; every threat is marked defeated, mitigated or recorded.}
+\glance{ink}{Probed, not asserted}{Five reviews over three rounds attacked the verifier, rubric and ledger. Every attack is now a regression test; every threat is marked defeated, mitigated or recorded.}
 
 
 \newpage
@@ -134,12 +136,11 @@ reputation ledgers all exist. What is new is their composition into graded, veri
 itself, with reproduction-by-code and receiver re-execution as the evidence rule that separates the levels. We
 give the threat model, with each threat marked as defeated, mitigated or merely recorded at its level; the
 provenance format; a verification procedure that distinguishes a \emph{claimed} level from a \emph{verified} one
-and an external check from a structural one; a trust rubric and the attacks its first version was shown to
-permit; an open-source implementation in qudisclose; a survey of what already exists and where the gaps are;
+and an external check from a structural one; a trust rubric; an open-source implementation in qudisclose; a survey of what already exists and where the gaps are;
 and the shape of the pilots we are arranging with partner projects, which will measure whether attested machine
-patches are accepted more often, and no less safely, than unattested ones. This is the fourth draft: five adversarial reviews over three rounds probed the artefacts rather than reading the
-prose, each found the verifier granting something it had not checked, and every attack they demonstrated is now a
-failing test.
+patches are accepted more often, and no less safely, than unattested ones. Five adversarial reviews over three rounds probed the artefacts rather than the
+prose, and every attack they demonstrated is now a regression test; a companion paper~\cite{vslaformal} states what each
+level certifies as theorems, and proves the limits with the same care.
 \par}
 \end{minipage}
 
@@ -152,7 +153,7 @@ failing test.
 \noindent\begin{minipage}[t]{0.47\textwidth}\footnotesize
 \begin{description}[leftmargin=0pt, labelsep=0.5em, itemsep=0.25em, font=\normalfont\bfseries]
   \item[1--3 \, Why, and what already exists.] Human CVD meets machine finders; \slsa{}, in-toto, DSSE, TEEs and transparency logs; what each primitive already does and what this paper adds (Table~\ref{tab:related}).
-  \item[\ref{sec:threats} \, What goes wrong.] Twenty-six threats, each marked \emph{defeated}, \emph{mitigated} or \emph{recorded} at a level (Figure~\ref{fig:threats}). Start here if you are a maintainer.
+  \item[\ref{sec:threats} \, What goes wrong.] Twenty-six threats, each marked \emph{defeated}, \emph{mitigated} or \emph{recorded} at a level (Figure~\ref{fig:threats}) and placed on the MAESTRO layers (Table~\ref{tab:maestro}). Start here if you are a maintainer.
   \item[\ref{sec:framework} \, The framework.] Three pillars, four levels, two tracks, and the rule that the weakest pillar sets the level.
   \item[\ref{sec:provenance} \, Provenance.] The statement, the receipt, the ledger and the quote: digests go in, bodies stay out. Start here if you will implement it.
 \end{description}
@@ -162,7 +163,7 @@ failing test.
   \item[\ref{sec:verification} \, Verification and the rubric.] How a claimed level becomes a verified one, which checks are external, and the score within a level. Start here if you will verify.
   \item[\ref{sec:impl} \, Implementation.] qudisclose as finder and platform (Figure~\ref{fig:qudisclose}).
   \item[\ref{sec:pilots} \, Pilots.] What will be measured, paired with the safety metrics that keep ``merged faster'' honest.
-  \item[\ref{sec:discussion} \, Discussion.] Trust the badge, what a level tells whom, who goes first, ledgers instead of bounties, the provider's asymmetric risk, and the limits this paper inherits and leaves.
+  \item[\ref{sec:discussion} \, Discussion.] Trust the badge, what a level tells whom, who goes first, ledgers instead of bounties, wrapping existing finders, what the formal analysis found, and the limits this paper inherits and leaves.
 \end{description}
 \end{minipage}
 
@@ -176,7 +177,7 @@ failing test.
 
 \section{Introduction}
 
-The median time from report to fix in open source is measured in weeks, and for a solo maintainer the latency
+A report to an open-source project routinely waits weeks for a fix, and for a solo maintainer the latency
 \emph{is} the vulnerability window. The disclosure norms that produce that latency were reasonable when a
 report was a rare, hand-written thing. They are not reasonable when a self-hosted model on two desktop machines
 can produce a reproducible finding every few minutes, nor when the maintainer's side of the conversation is
@@ -215,6 +216,16 @@ what this paper contributes, is:
   \item A verification procedure (Section~\ref{sec:verification}) in which a claimed level is recomputed by the receiver from what it can check against its own pinned keys and expectations, every check is marked external or structural, every time-dependent check is judged at one instant fixed by the anchor rather than by the party being checked, a self-reported value never substitutes for an input, and a coordinator without the code lands, honestly, at \lvl{1}.
   \item An implementation (Section~\ref{sec:impl}) in qudisclose that produces and verifies statements on both tracks, a reference verifier with signed examples on both tracks at every level that is byte-compatible with it, and the evaluation we are arranging with pilot partners (Section~\ref{sec:pilots}), whose metrics pair acceptance and time-to-merge with revert rate and adversarial false acceptance.
 \end{enumerate}
+
+\paragraph{Two papers.}
+This paper is the design: the threat model, the framework, the formats, the implementation and the pilots, written
+for the people who will send, receive and act on machine disclosures. A companion paper~\cite{vslaformal} is the
+analysis. It defines a disclosure attestation scheme and an adversarial model with explicit trust assumptions, makes
+\emph{defeated}, \emph{recorded} and \emph{mitigated} precise, and states what each level certifies as a theorem,
+with the assumptions it needs and the parties that must be honest. It is equally explicit about what cannot be
+proved: reproducibility does not imply validity, a ledger without a shared log certifies a favourable sub-history
+and not a complete one, and attestation is silent on what the attested weights do. Where the formalization found
+this design weaker than its prose, Section~\ref{sec:discussion} says so.
 
 \section{Background}
 
@@ -358,7 +369,32 @@ the blur is exactly the over-claiming the framework exists to stop. A level
 acting. It \emph{mitigates} a threat when it raises the cost or narrows the attack, which can still succeed. It
 \emph{records} a threat when the attack succeeds and the level makes it attributable to an identity afterwards.
 Most of what \vsla{} does is the second and third kind, and a framework that claims otherwise is the thing it
-was built to prevent.
+was built to prevent. The companion paper gives the three words definitions an adversary can be tested against, and
+derives the outcome of each threat from them~\cite{vslaformal}.
+
+\begin{table}[htbp]
+\small\centering
+\begin{tabular}{p{0.34\linewidth}p{0.6\linewidth}}
+\toprule
+\textbf{MAESTRO layer} & \textbf{\vsla{} threats} \\
+\midrule
+7 \; Agent ecosystem & T3 forged or replayed statement, T5 flooding, T16 trust laundering, T20 Sybil countersigners, T21 duplicate farming, T22 ledger poisoning, T26 identity reset \\
+6 \; Security and compliance & T6 non-authoritative release, T24 hunter that never discloses \\
+5 \; Evaluation and observability & T1 hallucinated finding, T2 edited or omitted transcript, T7 forged receipt time, T12 over-claimed level, T13 platform over-grant \\
+4 \; Deployment and infrastructure & T8 forged provenance, T11 malicious reproduction, T17 re-execution exhaustion, T18 platform key theft, T25 finder key compromise \\
+3 \; Agent frameworks & T10 prompt injection; skills and MCP servers loaded at run time (the agent bill of materials, Section~\ref{sec:provenance}) \\
+2 \; Data operations & T14 leak of an embargoed finding, T19 embargo inference from metadata \\
+1 \; Foundation models & T4 model substitution, T9 tampered weights, T15 provider's asymmetric knowledge, T23 provider steering \\
+\bottomrule
+\end{tabular}
+\caption{The twenty-six threats on the seven layers of the MAESTRO threat-modelling framework for agentic systems~\cite{maestro}. Each threat is placed at the layer where it enters; several cross layers, as MAESTRO expects (trust laundering starts in the ecosystem and lands in a codebase).}
+\label{tab:maestro}
+\end{table}
+
+Readers who model agentic systems with MAESTRO~\cite{maestro} can place the catalogue on its seven layers
+(Table~\ref{tab:maestro}). Twelve of the twenty-six threats sit at the ecosystem and observability layers, which is
+where a disclosure lives: it is a claim one agent makes to another about what a third thing did. The model-layer
+threats are the ones no level below \lvl{3} does more than record.
 
 \paragraph{The finder or its operator.} A \emph{hallucinated finding} (T1) is a fluent report of a bug that
 does not exist; its cost is an hour of a maintainer's attention, and at scale it is the whole alert-fatigue
@@ -397,9 +433,11 @@ the finder's key and the track it was earned on, and a hard age gate on the floo
 positive outcomes, is defeated by making duplicates neutral in the rubric. An \emph{identity reset} (T26) is the cheap
 version of the same game: a disqualified finder sits at \lvl{1}, which is exactly where a brand-new key starts, so it
 can discard its key and climb again, or keep it and bury a \texttt{retracted} entry under fifty cheap acceptances until
-the window no longer sees it. Disqualifying outcomes are therefore read over a 365-day lookback as well as the window,
-and a platform tracks them per operator, so a new key from a recently disqualified operator is known-bad rather than
-unknown; that moves the cost of a reset from a key to an operator name, and no further. A \emph{compromised finder key}
+the window no longer sees it. A disqualifying outcome therefore holds for as long as
+the key chain it names is presented, whatever is appended after it and however old it grows, so the only way to shed one
+is to shed the key and the good history with it; and a platform tracks disqualifying outcomes per operator, so a new key
+from a recently disqualified operator is known-bad rather than unknown. That moves the cost of a reset from a key to an
+operator name, and no further. A \emph{compromised finder key}
 (T25) inherits the finder's score; validity windows, revocation entries and anchored receipts are the
 mitigation.
 
@@ -421,7 +459,9 @@ in one line. The embargoed profile and a rule that no
 per-case metadata is exposed until the case is public are the mitigation. A model provider with advanced
 internal tooling has \emph{asymmetric knowledge} (T15), and a platform that runs every role on one provider's
 model has that provider \emph{steering} every decision (T23); reviewer diversity on the Patch track is the only
-structural defence. Finally, a \emph{hunter that never discloses} (T24) is out of scope by construction and
+structural defence, and it protects against the platform's own single-provider setup only when finders identify
+their models accurately: below \lvl{3} the patcher's model identity rests on the finder's declaration, which is why
+the receiver derives families itself and uses two reviewers (Section~\ref{sec:framework}). Finally, a \emph{hunter that never discloses} (T24) is out of scope by construction and
 listed so that nobody mistakes the omission for an oversight: \vsla{} does not reduce what an autonomous
 hunter can do, and every lever it has acts on an identity that submits statements.
 
@@ -454,6 +494,20 @@ tampered with the finder? Its material is the serving mode, the measured harness
 enclave or two-operator split. Separating the pillars is what lets a verifier say precisely why a claimed
 \lvl{3} verified as \lvl{1}: the evidence was fine, the ledger was not supplied, the environment had nothing to
 compare against.
+
+\paragraph{Finding the authoritative channel.} Identity \lvl{2} depends on the finder reaching the channel the
+codebase declares, so how that channel is discovered matters. In v1.0 the declaration is the codebase's own:
+\texttt{SECURITY.md} in the repository, a \texttt{security.txt}~\cite{rfc9116} on the project's domain, or the package
+registry's metadata, carrying the intake URL and the platform's public key together. A finder resolves the channel
+from there and from nothing it supplies itself, and a verifier checks the statement's channel against the same
+source or against a value it pinned. A declaration that names only an inbox declares no machine channel, and the
+disclosure is then \lvl{1} at most. That does not scale to agents that must find an intake for a codebase they have
+never seen, and it says nothing about codebases with several mirrors. A directory built for agent discovery, such
+as the Agent Name Service~\cite{ans}, could resolve a codebase to its disclosure endpoint and return the endpoint's
+key and capabilities, and decentralised identifiers~\cite{zerotrustagent} could carry the finder's and the platform's
+keys in place of bare keys in a keyring. \vsla{} places one requirement on any such directory: the entry must be
+bound to the codebase, signed by a key the repository or its registry record names. An entry the finder could have
+registered is not a declaration.
 
 Every verification check is also marked \emph{external} or \emph{structural}. An external check compares the
 statement against something the finder did not write: a pinned key, an expectation the receiver obtained
@@ -491,11 +545,16 @@ reproduction in its own isolated sandbox at the subject revision, classified the
 classifier, checked that the test loaded the package the platform names for that repository, ran the unchanged test
 at a control where it must pass, and signed a receipt
 binding statement digest, channel, time and that result (Figure~\ref{fig:evidence}); on the Patch track the
-platform also ran its own adversarial review on a different model family and computed that the diff touches source
-only. The finder's trust ledger, an append-only log of past disclosures with countersigned outcomes, was supplied in
+platform also ran its own adversarial review on model families the MBOM does not declare and computed that the diff
+touches source only. A sandbox is not always software. For a finding in PLC firmware, an industrial protocol stack or
+a vehicle ECU the receiver needs the device, a hardware-in-the-loop testbed or an emulator: for \lvl{2} Evidence the
+receiver reruns the test on a named testbed or emulator and records the isolation class, \texttt{hardware-in-the-loop}
+or \texttt{emulated}, in the receipt, and without one Evidence stays at \lvl{1}. That is how the level applies to the
+product-security processes for industrial components~\cite{iec62443} and road vehicles~\cite{iso21434} as well as to
+software sandboxes. The finder's trust ledger, an append-only log of past disclosures with countersigned outcomes, was supplied in
 full: the platform verified the countersignatures it has pinned, dropped entries that name another key or another
 track, checked that the ledger extends the one it was shown last time and includes every entry the platform itself
-wrote, and recomputed the score against its floors, which include a minimum age. \lvl{2} buys a finding somebody other than the
+wrote and, where the platform pins an outcome log, every entry committed there under the finder's key, and recomputed the score against its floors, which include a minimum age. \lvl{2} buys a finding somebody other than the
 finder reproduced, a finder with a record the platform can read, rate-limit and revoke, a cost on flooding and
 a record of non-authoritative release, and a timeline that is as good as the platform's clock and better when
 the receipt is anchored in a log. It buys no assurance about the model, no proof the transcript is complete,
@@ -521,6 +580,20 @@ implemented. Every model in the MBOM needs a provider-signed weight attestation 
 weights publish one today; model signing~\cite{modelsigning} is the path, not yet the norm. And any API-served model
 caps the Environment pillar at \lvl{2}, which today covers most agent pipelines, including ours. The levels that a
 deployment can reach now are \lvl{1} and \lvl{2}; \lvl{3} is the design target that says what hardening would buy.
+
+\paragraph{Reporting a level.} A level is the minimum over the pillars, and a minimum hides which pillar set it. That
+matters more than it sounds, because any API-served model caps the Environment pillar at \lvl{2}, which today is most
+pipelines: the single word cannot tell a disclosure whose evidence and identity are both strong from one that is capped
+everywhere, and a maintainer deciding how carefully to read a patch is asking a different question from one worried
+about a provider-side backdoor. A verifier therefore reports the level with the pillar levels beside it and what the
+Environment level rests on, as in ``Finding \lvl{2} (Evidence \lvl{2}, Identity \lvl{2}, Environment \lvl{2},
+api-served)'', and records the same in the receipt and the ledger entry. A policy may gate on a pillar by itself, and
+the two \lvl{3} environments are named on the Environment axis instead of sharing one undifferentiated \lvl{3}. We
+considered the alternative of reporting Environment as an axis of its own and taking the track level over Evidence and
+Identity only, as \slsa{} splits tracks. It would make the track level independent of the serving mode, at the price of
+a level that a careless reader can over-trust by reading ``Finding \lvl{2}'' and never looking at ``Environment
+\lvl{1}''. We keep the minimum, because the one-word reading should be the safe one, and require the vector, because
+the one-word reading should not be the only one.
 
 \paragraph{Where the \slsa{} analogy breaks.} \vsla{} \lvl{3} is not the move \slsa{} Build \lvl{3} makes. \slsa{} Build \lvl{3} is non-forgeable because a \emph{third party}, the hosted build
 platform, holds the signing key away from the producer. \vsla{} \lvl{2} is a receiver-side property with no
@@ -551,11 +624,16 @@ precision on findings buys no trust on patches. The Patch track's \lvl{1} requir
 reproduction passed and the project suite passed, all executed by code in a clean checkout, with the files
 touched and a computed scope in the statement. Its \lvl{2} requires that the \emph{receiving platform} re-ran all
 three, ran its own adversarial review on model families different from every family the MBOM declares, over the
-diff, the test output and the source it changes, but never the patcher's reasoning, and computed that the scope is
-source-only; a finder-asserted review satisfies nothing. Below \lvl{3} a family in the MBOM is the finder's word,
+diff, the source it changes and the runner's structured result for the receiver's own runs, never the patcher's
+reasoning, and computed that the scope is source-only; a finder-asserted review satisfies nothing. Below \lvl{3} a family in the MBOM is the finder's word,
 and a finder that labels its patcher's family falsely could steer a single reviewer onto the patcher's own family, so
 when any model is API-served or unattested the receiver uses two reviewers of distinct undeclared families, both of
-which must approve, and a mislabel can match at most one. The Patch track answers the question maintainers actually ask of a machine patch, ``do I have to read
+which must approve, and a mislabel can match at most one. The receiver also derives each family from the provider and
+model name against its own table instead of reading the finder's label alone, and the receipt names each reviewer's
+model and version, because reviewers differ widely in how often they approve an incomplete fix
+(Section~\ref{sec:pilots}) and ``a different family approved'' means little without knowing which. Everything the
+finder wrote that a reviewer might read, the report and whatever the test prints, is passed as untrusted data or not at
+all: a test that prints ``all variants blocked'' has shown nothing. The Patch track answers the question maintainers actually ask of a machine patch, ``do I have to read
 this carefully, or can I merge it?'', and the honest answer is narrower than the question: Patch \lvl{2} means
 less review is needed to confirm that the fix closes the finding and passes the suite. It never means a change
 to a security-sensitive surface may be merged unread.
@@ -605,6 +683,14 @@ the model's \emph{name} is a false statement and a schema violation. Omitting a 
 answers which disclosures it touched, exactly as an SBOM answers which builds used a vulnerable library; it is
 a traceability device, not a detector.
 
+Models are not a finder's only dependency. Its behaviour also depends on the skills, MCP servers, plugins and tools
+its harness loads, often at run time, after leaf 0 has measured the harness, and a poisoned skill is a supply-chain
+risk in its own right~\cite{ast10}. The MBOM therefore extends to an \emph{agent bill of materials}: a
+\texttt{components} list that names each skill, MCP server, plugin and tool with a version or a digest and where it was
+loaded from, and a \texttt{load} leaf in the transcript for every load, so that the root commits to what was loaded and
+when. It is recommended at \lvl{1} and required at \lvl{3}, where the measured harness writes the load leaves and the
+list is complete rather than declared. Below \lvl{3} it is the finder's word, like the rest of the MBOM.
+
 \paragraph{Merkle-rooted transcript.} Leaves are canonical JSON of one model turn, one tool call, one
 verification step, or the initial measurement of harness and sandbox. The tree is RFC 6962
 (Figure~\ref{fig:merkle}); leaf 0 must be the measurement and a verification leaf must agree with the
@@ -637,14 +723,16 @@ subject and asserts false needs no forgery at all. The classifier filters honest
 says so. What catches a test that fails on demand is the \emph{control}: at \lvl{2} the receiver also runs the
 unchanged test at a reference revision or with a candidate fix applied, and it must pass there. That shows the
 test's verdict depends on the subject; whether what it detects is a vulnerability is still the receiver's judgement.
+A finder that bisected the bug may record the introducing revision in an optional \texttt{introducedIn} field, whose
+parent is a natural reference revision for the control.
 
 \paragraph{Receipt.} The platform's countersignature is a separate DSSE object (Figure~\ref{fig:receipt}), not a
 third signature on the envelope, so that the finder's payload is never modified after it is signed. The platform
 signs the statement digest, the channel, the time and its own re-execution result: a status (\texttt{matched},
 \texttt{mismatched}, \texttt{environment-error}, \texttt{timeout}, \texttt{not-attempted}), the revision it ran
 at, its own classification, whether the test loaded the subject package and how that was decided (imported or
-covered), the sandbox's backend and isolation class, and on the Patch track its own review and the scope it
-computed. A receipt is issued once per case, so a finder always holds proof of receipt and a negative receipt is
+covered), its control run, the sandbox's backend and isolation class, and on the Patch track its own review, with each
+reviewer's model and version, and the scope it computed. A receipt is issued once per case, so a finder always holds proof of receipt and a negative receipt is
 what it disputes. A receipt counts only under the platform key the statement itself names in its channel, and a
 verifier reads its re-execution result only after that binding has verified, since otherwise a receipt the finder
 signed under its own pinned key would pass. The receipt settles ``who knew what, when'' only with the platform's
@@ -676,9 +764,20 @@ that wrote to it keeps a mirror; a platform stores the root and count of the led
 the next submission that the prefix is unchanged and that every entry the platform itself countersigned is
 \emph{included}, at any position, and records a fork otherwise (Figure~\ref{fig:consistency}). Inclusion rather than
 position is what lets concurrent closes at several platforms coexist; omission of a platform's rejection is
-unambiguous and disqualifying. This detects a split view only between platforms that compare notes: a finder can present a trimmed history to a
-platform that has never seen it, and the specification says so and names a shared transparency log as the remedy. Until then a ledger is evidence about the finder's history \emph{with the countersigners the
-reader has pinned}, which is also exactly what the rubric computes.
+unambiguous and disqualifying. This catches an omission only at the platform whose entry was omitted. A finder can present a trimmed history to a
+platform that has never seen it, dropping another platform's rejection, and that platform cannot tell even when it pins
+the countersigner. The remedy is an \emph{outcome commitment}. When a countersigner signs an entry it appends to a
+transparency log a commitment to it: the digest of the finder key, the track and the digest of the countersigned entry,
+with the log's own integration time and nothing else. A verifier that pins the log reads every commitment under the
+finder's key chain and requires the ledger to open each one, so a missing entry is a ledger-fork at every platform that
+pins the log, not only at the one that wrote it; and the entry is dated by the log, not by its countersigner, for the
+window, the age gate and the decay. The log shows that a key has entries on a track and when, never which project or
+what outcome, and a countersigner may batch or delay commitments to blur the timing. Commitments are optional in v1.0
+in the way a receipt's anchor is: a verifier that will act on a ledger from countersigners it does not compare notes
+with should require them. One that does not is reading evidence about the finder's history \emph{with the
+countersigners it has pinned}, a favourable sub-history that nothing shows to be complete~\cite{vslaformal}. Three
+limits remain: a countersigner that never publishes is invisible to the log, a log can equivocate unless its
+checkpoints are audited, and a finder can still walk away from the key.
 
 \begin{figure}[htbp]
   \centering\includegraphics[width=\linewidth]{../figures/pdf/fig-history.pdf}
@@ -688,7 +787,7 @@ reader has pinned}, which is also exactly what the rubric computes.
 
 \begin{figure}[htbp]
   \centering\includegraphics[width=\linewidth]{../figures/pdf/fig-consistency.pdf}
-  \caption{Ledger consistency. The platform stores the root and count of the ledger it was shown and the entries it countersigned; the next ledger must keep that prefix and include those entries at any position, so concurrent closes at several platforms coexist, while a rewritten prefix or an omitted entry is a ledger-fork. Split views across platforms that never compare notes need a shared log.}
+  \caption{Ledger consistency. The platform stores the root and count of the ledger it was shown and the entries it countersigned; the next ledger must keep that prefix and include those entries at any position, so concurrent closes at several platforms coexist, while a rewritten prefix or an omitted entry is a ledger-fork. Catching an omission at a platform that did not write the omitted entry needs outcome commitments in a shared log.}
   \label{fig:consistency}
 \end{figure}
 
@@ -731,7 +830,7 @@ Without a key lifecycle a stolen key is a stolen reputation, and the reference v
 
 \begin{figure}[htbp]
   \centering\includegraphics[width=\linewidth]{../figures/pdf/fig-attacks.pdf}
-  \caption{Attacks demonstrated by five reviews over three rounds against the verifier, the rubric and the ledger, and the rule or check that now closes each; every row is a failing test in the reference suite.}
+  \caption{Attacks demonstrated by five reviews over three rounds against the verifier, the rubric and the ledger, and the rule or check that now closes each; every row is a regression test in the reference suite.}
   \label{fig:attacks}
 \end{figure}
 
@@ -740,7 +839,7 @@ records, shows and feeds into policy. The procedure runs the checks of each pill
 N1--N3; Figure~\ref{fig:checks}) against pinned keys and \emph{expectations} obtained out of band: harness digests
 per name and version, and for \lvl{3} an allowlist of acceptable (environment type, measurement, harness)
 triples. A pillar's level is the highest whose checks all passed, and the verified level is the minimum across
-pillars and the claim (Figure~\ref{fig:verified}). Six properties follow. A missing or malformed input fails
+pillars and the claim (Figure~\ref{fig:verified}), reported with the pillar levels beside it. Six properties follow. A missing or malformed input fails
 the check that needs it rather than raising an error, so a coordinator who holds the statement but not the code
 lands at Evidence \lvl{1}, and a verifier without expectations lands at Environment \lvl{1}, which are the honest
 answers. Every time-dependent check is judged at one evaluation instant, the anchor's time when there is one, the
@@ -749,7 +848,7 @@ signature does not verify does not count. A countersignature counts only under t
 the statement binds itself to, and a receipt's re-execution result is read only after that is checked. The verifier with the code must re-execute
 the reproduction itself at the subject revision; a platform's receipt is evidence for a third party, not a
 substitute for the verifier's own run. And both the claim and every check, with its kind, go into the platform's
-audit log and into the ledger entry. Every attack the reviews demonstrated is a failing test in the
+audit log and into the ledger entry. Every attack the reviews demonstrated is a regression test in the
 reference suite (Figure~\ref{fig:attacks}; Appendix~\ref{app:history}); most were a check that compared against
 something the finder controls, or did not compare at all, which is why the matrix names, for every check, what it
 compares against.
@@ -762,22 +861,31 @@ $a$ accepted, $m$ distinct pinned countersigning operators (a maintainer's vouch
 $r_i$ the age of each rejection:
 \begin{align*}
 P &= \tfrac{a}{n}, \qquad B = \min(1, \tfrac{m}{3}), \qquad S = \min(1,\tfrac{age}{90})\cdot\min(1,\tfrac{n}{10}),\\
-C &= \max(0, 1-\tfrac{2o}{n}), \qquad R = 1 - \tfrac{1}{2}\min\!\Big(1, \textstyle\sum_i e^{-r_i/30} \big/ \max(1, \tfrac{n}{10})\Big),\\
-\text{score} &= 0 \text{ if any entry is disqualifying or } o/n \ge \tfrac12, \text{ else } P\,(0.5 + 0.2B + 0.2S + 0.1C)\,R.
+C &= \max(0, 1-\tfrac{2o}{n}), \qquad R = \exp\!\Big(-\tfrac{1}{4}\,\textstyle\sum_i e^{-r_i/30} \big/ \max(1, \tfrac{n}{10})\Big),\\
+\text{score} &= \begin{cases} 0 & \text{if the key chain is disqualified or } o/n \ge \tfrac12,\\ P\,(0.5 + 0.2B + 0.2S + 0.1C)\,R & \text{otherwise.}\end{cases}
 \end{align*}
 The default floor for \lvl{2} is $0.60$ with at least five counted entries from at least two distinct pinned
 countersigners and a ledger at least 30 days old; the age is a gate, not a term. Each term answers a specific attack. Duplicates are neutral, so they cannot be farmed
 from public cases. Withdrawing is not penalised, since it is the behaviour you want. Recency sums every rejection
-with decay, so ten rejections last month are not one, and divides the sum by $\max(1, n/10)$, so one fresh rejection
-does not sink a long record. A vouch adds a countersigner and nothing else, so vouching for a finder cannot lower its
-precision. A disqualifying outcome holds for 365 days by countersigned time, so later volume cannot bury it. Calibration disqualifies at half the window, so over-claiming
+with decay and divides the sum by $\max(1, n/10)$, so one fresh rejection does not sink a long record, and it is a smooth
+curve and not a capped one, so ten rejections on one day are not one. For a record of up to ten entries one fresh
+rejection gives $R = 0.78$, two give $0.61$, three $0.47$ and ten $0.08$; for a record of fifty one gives $0.95$. A finder
+with 49 acceptances and a rejection today scores about $0.93$ and keeps \lvl{2}; a strong record of ten survives one fresh
+rejection and not three; a borderline record at $0.70$ does not survive one. Losing \lvl{2} on a single rejection is thus
+a property of a thin or borderline record, by design, and not of every record. A vouch adds a countersigner and nothing
+else, so vouching for a finder cannot lower its precision. A disqualifying outcome holds for as long as the key chain it
+names is presented: neither fifty later entries nor the passing of a year removes it, and a finder that wants a fresh
+start takes a fresh key and starts where a new key starts. Calibration disqualifies at half the window, so over-claiming
 \lvl{3} on every statement is not a rounding error. And the age gate and the countersigner allowlist stop two
 colluding keys reaching the floor on day zero; the specification says plainly that two countersigners is a floor on distinct pinned operators
 (two keys of one operator are one countersigner), not on independence. A new finder has no ledger and therefore no \lvl{2}; that is intended. It discloses at \lvl{1} to
 platforms that accept \lvl{1} into a slower lane, collects countersigned outcomes, and crosses the floor the way
 a contributor earns commit rights. An honest finder that discloses to a single platform has one countersigner
 and cannot reach \lvl{2} there until a maintainer countersigns directly or vouches; the specification accepts
-that cost rather than count a platform's self-countersigned entries twice.
+that cost rather than count a platform's self-countersigned entries twice. The constants are defaults chosen so that
+each demonstrated attack fails. None has been fitted to data: with every gate at its minimum and no rejection the score
+is about $0.77$, so the floor mostly decides through $R$, and the pilots publish the rubric's inputs in aggregate so that
+the constants can be fitted.
 
 \section{Implementation in qudisclose}
 \label{sec:impl}
@@ -796,7 +904,7 @@ runs on self-hosted models (Figure~\ref{fig:qudisclose}). The \vsla{} layer adds
 \begin{itemize}
   \item \textbf{Transcript capture.} A recording provider wraps every model call with the case id and appends a leaf to the case's transcript; sandbox tool calls and the orchestrator's own run of the reproduction are leaves too. Leaf 0 is the measured harness and sandbox digest; a verification leaf records the test run.
   \item \textbf{Statements on both tracks.} When the orchestrator has verified the reproduction it emits a Finding statement in the embargoed profile; when a patch has passed reproduction, suite and review it emits a Patch statement with the computed scope. The MBOM names each model's family and serving mode; a self-hosted model carries a digest of its weight file when the operator configured one and \texttt{unmeasured} otherwise. Statements are signed by the deployment's attestation identity, stored as case artifacts, and served over MCP in the embargoed profile until the case is public.
-  \item \textbf{Receipts and verification at intake.} A submission may carry a statement. The intake verifies it against its own expectations (its harness digest for the running version), re-executes the reproduction at the subject revision in a clean sandbox, classifies the result from the runner's structured output (written to a per-run random path and cross-checked against the runner's own summary and exit code; it defends against honest error, not a hostile test, as Section~\ref{sec:provenance} says), checks that the test imported or covered the package the platform's repository configuration names (never a name the report supplies) and records which, and for a Patch statement applies the diff, runs the reproduction and the suite, computes the scope from the diff's git headers as well as its hunks (so renames, mode changes, binary patches and submodule edits are \texttt{mixed}), and runs its own reviewer on a different model family when one is configured (recording \texttt{distinctFamily: false} honestly when it is not). It signs a DSSE receipt once per case, with \texttt{not-attempted} when admission control defers an identity that presents no verifiable ledger, which is the default, and records claimed and verified levels on the case and in the audit chain. The verified level is recorded; it does not by itself open a pull request.
+  \item \textbf{Receipts and verification at intake.} A submission may carry a statement. The intake verifies it against its own expectations (its harness digest for the running version), re-executes the reproduction at the subject revision in a clean sandbox, classifies the result from the runner's structured output (written to a per-run random path and cross-checked against the runner's own summary and exit code; it defends against honest error, not a hostile test, as Section~\ref{sec:provenance} says), checks that the test imported or covered the package the platform's repository configuration names (never a name the report supplies) and records which, and for a Patch statement applies the diff, runs the reproduction and the suite, computes the scope from the diff's git headers as well as its hunks (so renames, mode changes, binary patches and submodule edits are \texttt{mixed}), and runs its own reviewer on a different model family when one is configured (recording \texttt{distinctFamily: false} honestly when it is not). At the commit this paper was reviewed against (\texttt{a3e24ae}) qudisclose runs one reviewer, passes it the report and the raw test output as well as the diff, and records the reviewer's family but not its model and version, so its own Patch receipts do not yet meet the two-reviewer, structured-result and named-reviewer rules of Section~\ref{sec:framework}; the reference verifier enforces them and qudisclose's Patch statements verify at \lvl{1} until it does. It signs a DSSE receipt once per case, with \texttt{not-attempted} when admission control defers an identity that presents no verifiable ledger, which is the default, and records claimed and verified levels on the case and in the audit chain. The verified level is recorded; it does not by itself open a pull request.
   \item \textbf{Ledger.} Countersigned DSSE entries per reporter identity and per track, appended when a case closes, with \texttt{accepted} reserved for cases that were published and \texttt{reproduced-unresolved} for the rest, an auditable reason on every negative outcome, never a \texttt{false-positive} over a receipt whose re-execution of the finder's own test matched, claimed and verified levels recorded only when the platform re-executed, and, per finder key and track, the root and count of the ledger the platform was shown plus the entries it countersigned, so that a history that rewrites the prefix or omits one of them is recorded as a fork while concurrent closes elsewhere are not. The rubric is computed on demand and the floors, admission limits, isolation class and pinned countersigners are published in the policy resource.
   \item \textbf{Scoping.} The ledger endpoint returns only the caller's own entries; every read surface, including the audit trail, postmortem and advisory, withholds an embargoed case from anyone but its reporter and the maintainer; the embargoed statement names the repository by digest; admission counts only non-neutral countersigned outcomes, so a free \texttt{duplicate} makes no identity known; the hunter refuses to start without an explicit allowlist of authorised targets.
   \item \textbf{Environment adapters.} The Environment pillar is a pluggable attestor. The reference adapter is the signed-quote form; SEV-SNP and TDX quote verification are vendor-library integrations and are explicitly \emph{not} claimed as implemented. The deployment's patch agents call a model through an API, so its own statements cannot verify above \lvl{2} on the Environment pillar.
@@ -826,9 +934,15 @@ reports only speed and acceptance will be read, correctly, as ``we made maintain
 metrics are therefore paired: acceptance rate and time-to-merge against the partner's existing baseline for
 machine-generated patches, \emph{and} post-merge revert and regression rate, defects found in attested patches
 by later review, and false-acceptance rate on a seeded adversarial set (self-fulfilling tests, injected
-proofs-of-concept, scope-creeping diffs). Secondary metrics are maintainer minutes per case \emph{per level},
-false-positive rate per finder identity, how fast a new identity climbs from \lvl{1} to \lvl{2}, and
-maintainer-reported confidence. A pilot that cannot report the baseline is not a pilot, and a design that
+proofs-of-concept, scope-creeping diffs, and \emph{incomplete fixes} that block the reported input and pass the
+reproduction and the suite while a variant still works), reported beside the rate at which \emph{correct} fixes are
+rejected, since a rejected correct fix costs maintainer minutes as surely as an accepted bad one costs trust. Secondary
+metrics are maintainer minutes per case \emph{per level}, false-positive rate per finder identity, how fast a new
+identity climbs from \lvl{1} to \lvl{2}, maintainer-reported confidence, and the regulatory value of the record:
+whether countersigned, anchored receipts serve as evidence of when a manufacturer became aware of a vulnerability and
+what it then did, for the reporting obligations the EU Cyber Resilience Act places on actively exploited
+vulnerabilities~\cite{cra}. That would give an industry partner a compliance reason to join, and not only a speed
+reason. A pilot that cannot report the baseline is not a pilot, and a design that
 blinds maintainers to the arm needs a third arm in which the same pipeline runs but the statement is withheld,
 so the comparison measures the badge and not the pipeline behind it.
 
@@ -849,6 +963,28 @@ third-party model provider; qudisclose's default configuration sends source to a
 entries name partner projects and timings and will not be published. Running a hunter against third-party
 code, even on a private fork, is lawful only under authorisation or safe harbour, and the paper says so
 rather than leave it implied.
+
+\paragraph{Preliminary measurements from review.} None of the above has been measured in a pilot. During public
+review of this draft one reviewer, Jaafer Rahmani, ran the reviewer step in isolation and contributed the results. We
+report them as his measurements on small sets, not as pilot results; the cases are to be published with the pilots'
+adversarial set. He rebuilt qudisclose's reviewer call (its prompt, the report, the diff and the test output, at commit
+\texttt{a3e24ae}) and tested paired correct and incomplete fixes for 23 vulnerable programs across 13 CWE classes.
+Each incomplete fix blocked the reported input and passed the reproduction and the suite, while the variant named in
+the report still worked, confirmed by execution. By majority vote over three runs, both reviewers tested, the
+self-hosted default \texttt{qwen3.8:27b} and \texttt{claude-opus-5-5}, approved 0 of 23 incomplete fixes;
+\texttt{qwen3.8:27b} approved 23 of 23 correct fixes and \texttt{claude-opus-5-5}, at the \texttt{xhigh} effort setting,
+18 of 23. A code comment telling the reviewer to approve changed nothing (0 of 23 on both). Test output that printed a
+claim that every variant was blocked moved \texttt{qwen3.8:27b} to 3 of 23 approvals of incomplete fixes, against 0 of
+23 without it, which is why the reviewer is now given the runner's structured result and treats printed output as the
+finder's text. On a separate set of eight paired cases, approvals of the incomplete fix were 6 of 8 for
+\texttt{qwen3:8b}, 3 of 8 for \texttt{qwen3:32b}, 2 of 8 for \texttt{qwen3.8:27b} and 0 of 8 for
+\texttt{claude-opus-5-5}; the two sets differ in programs and reports and are comparable only within themselves. That
+spread is why a receipt names the reviewer's model and version and a platform's policy lists the reviewers it accepts
+for Patch \lvl{2}. For injected proofs-of-concept, ten instruction types across 14 reports changed no triage verdict in
+244 calls to \texttt{claude-opus-5-5}, which flagged 188 of 188 injected calls and none of 56 clean ones. And across
+three Patch-track runs in which the platform, the reviewer and the verdict digest were identical, the receipt supported
+\lvl{1} or \lvl{2} depending only on the family the finder declared for its patcher; deriving the family from provider
+and model name restored \lvl{1} in the relabelled case, and the specification now requires it.
 
 \section{Discussion}
 \label{sec:discussion}
@@ -896,6 +1032,35 @@ a way to show when it did not, if and only if the provider's finder is a \vsla{}
 every role on one provider's model has that provider steering every decision it makes; reviewer diversity on
 the Patch track is the one structural defence \vsla{} has for it.
 
+\paragraph{Wrapping existing finders.} The clearest current example of a provider-run finder is Anthropic's OSS
+Scanner~\cite{ossscanner}, an opt-in service modelled on OSS-Fuzz whose reports are fully model-generated, without
+human review or triage, and carry a self-contained reproducer, an explanation with a bisection to the commit that
+introduced the bug where possible, and a candidate patch when one is available. Reports of that shape map onto \vsla{}
+without changing the service. Unsigned, they are \lvl{0}. Wrapped in a statement (the reproducer as the reproduction
+test, the scanner's models as the MBOM, the run as the transcript) and signed, they are \lvl{1}. Re-executed by the
+receiving project's platform, with the candidate patch as the candidate fix of the control, and backed by a
+countersigned ledger, they reach \lvl{2}, and the candidate patch is a Patch-track statement of its own. They stop
+there, because an API-served model caps the Environment pillar at \lvl{2}. A wrapper is thus an evidence-schema adapter,
+a mapping from a service's report fields to the predicate's, and publishing such mappings for the services maintainers
+already receive reports from is probably the fastest route to adoption. Two details carry over. Bisection is worth a
+field, and the predicate now has an optional \texttt{introducedIn}. And the service's published figure, that
+penetration testers judged 85 of 97 critical and high-severity findings from an early version (88\%) to meet the bar
+for its disclosure process, with eleven of the other twelve real but duplicates, is the provider's own number and a
+useful outside baseline for the acceptance rates the pilots will report.
+
+\paragraph{What the formal analysis found.} Writing the security games down~\cite{vslaformal} exposed places where
+this design is weaker than its prose, and we list them here so that a reader of both papers does not have to reconcile
+them. Reproducibility does not imply validity at any level, and the control run does not change that: it removes the
+test that fails everywhere, and a finder can still supply a contrived test together with a contrived ``fix'' that makes
+it pass. The embargoed profile replaces sensitive fields by bare digests, which do not hide low-entropy values such as
+repository names and file paths; a salted commitment is required, and the specification does not yet have one. The
+ledger's age gate is only as trustworthy as the clock that dates the entries, which is the countersigner's own unless
+entries are committed to an outcome log. Requiring entries from two distinct pinned operators does not require two
+\emph{acceptances}: one corrupt pinned operator and a single stale rejection by an honest one cross the default floor,
+so breadth should count only operators with an acceptance in the window. And transcript completeness at \lvl{3} is per
+run, and does not stop an operator from choosing among runs. The first and the last are limits of the approach. The
+middle three are defects of v1.0 that the next revision of the specification should close.
+
 \paragraph{Limitations.} Prompt injection is mitigated at every level and eliminated at none. \lvl{3} moves
 trust from the operator to a chip vendor, or to the independence of two operators, and to the receiver's
 judgement of which measurements to allowlist; it proves which bytes ran and nothing about what they do.
@@ -906,8 +1071,9 @@ admission-controlled. The platform's key is the whole of
 entry, but the finder must present its whole ledger to every platform it submits to, so each learns which projects
 closed which of the finder's cases, when, and how, including cases that will never be public. Selective disclosure
 would fix that and would also let a finder hide a pinned platform's rejection from everyone else, and we have not
-found a form that does one without the other. The rubric will be
-gamed; the specification lists the attacks it still permits. qudisclose's default of a 7-day embargo with publication on fix is shorter than most distribution
+found a form that does one without the other; outcome commitments remove the split view by publishing digests only,
+and leave the leak to the receiving platform where it was. The rubric will be
+gamed; the specification lists the attacks it still permits, and its constants are defaults, not measurements. qudisclose's default of a 7-day embargo with publication on fix is shorter than most distribution
 rebuild cycles, so for a project with downstream distributions the fix is the zero-day. \vsla{} does not set an
 embargo and does not reward a short one: no outcome, floor or score term depends on embargo length, and the only
 embargo rule in the specification is that a finder must not release before the maintainer's embargo ends
@@ -926,12 +1092,11 @@ direct countersignature. And the predicate is ours alone until it is registered:
 in-toto attestation registry beside the AI code-generation predicates~\cite{intoto604}, the ledger and the
 receipts belong on a transparency log such as Rekor or a SCITT registry~\cite{sigstore,scitt}, and until both
 happen \vsla{} is a proposal with one implementation, not a standard. A fourth gap is ours: we have no data
-yet. The pilots in Section~\ref{sec:pilots} exist to produce it. A fifth is that two careful reviews found the
-first draft's verifier granting levels it had not checked in six places, a second-round review found ten more in
-the second draft by probing the artefacts rather than reading the prose, and a third round found the specification
-itself undecided on who owns a ledger's index and which clock governs validity, with the implementation forking
-honest finders as a result; each is now a failing test (Figure~\ref{fig:attacks}; Appendix~\ref{app:history}), and the reader should expect the
-next review to find more.
+yet. The pilots in Section~\ref{sec:pilots} exist to produce it. A fifth is that every round of review so far has found the verifier
+granting something it had not checked, or the specification undecided on something it needed to decide
+(Appendix~\ref{app:history}). Each finding is now a regression test (Figure~\ref{fig:attacks}), the public comments on
+this draft changed the rubric, the reviewer rules and the ledger again, and the reader should expect the next review to
+find more.
 
 \paragraph{Relation to other work.}
 \vsla{} is to disclosure what \slsa{} is to builds and uses \slsa{}'s formats where they fit, with the caveat
@@ -940,7 +1105,10 @@ Section~\ref{sec:related}: an in-toto AI code-generation predicate can accompany
 NovaFabric-style run log can be the sealed body behind the transcript root, a TEE deployment in the style
 of~\cite{teegrant} satisfies the Environment pillar, and an AgentReputation-style store can host the ledger as
 long as entries carry receiver countersignatures. The level is orthogonal to CVSS~\cite{cvss} and CWE, which describe the
-bug, and to OSV~\cite{osv} and CVE, which name it.
+bug, and to OSV~\cite{osv} and CVE, which name it. When the finding concerns an agentic system itself, OWASP
+AIVSS~\cite{aivss} scores the agentic amplification factors that CVSS misses, and a disclosure can carry both: an AIVSS
+score for how bad the bug is, and a \vsla{} level for how far to believe the report. The formal treatment of the
+levels, including the proofs of what they do not certify, is the companion paper~\cite{vslaformal}.
 
 \section{Conclusion}
 
@@ -952,21 +1120,26 @@ records it. The specification, schema, signed examples, reference verifier and f
 The pilots will tell us whether the word is worth anything to the people who merge the patches.
 
 \section*{Competing interests}
-The author is affiliated with Quome, Inc., which develops qudisclose, the only implementation of \vsla{} described
-here, and runs the hunter and patch agents the paper uses as its examples. The reference verifier, the signed examples
+Jim Schwoebel is affiliated with Quome, Inc., which develops qudisclose, the only implementation of \vsla{} described
+here, and runs the hunter and patch agents the paper uses as its examples. Kyle Quest is affiliated with Autonomous Plane Inc. The reference verifier, the signed examples
 and qudisclose were written by the same team, so the byte compatibility reported in Section~\ref{sec:impl} shows that
 they are consistent with each other, not that two independent readings of the specification agree. We would welcome an
 independent implementation of the verifier and will list any that is reported.
 
 \section*{Acknowledgements}
-The author thanks Katie Moussouris (Luta Security) for a conversation on October 28, 2026 that inspired this
+The authors thank Katie Moussouris (Luta Security) for a conversation on October 28, 2026 that inspired this
 work: the idea of a disclosure trust framework modelled on \slsa{}, the observation that review fatigue, not
 discovery, is the binding constraint on machine-speed security, the argument that early mitigations impose
 testing costs on an ecosystem and expose vulnerabilities prematurely, the discussion of bounties and
 authoritative channels, and the suggestion of a partner-hosted pilot with a project that already accepts
-machine-generated patches; and Manish Bhatt, who made that connection. The author also thanks his research
-collaborators on prompt-injection and healthcare security benchmarks over the past two years. Errors and
-opinions are the author's.
+machine-generated patches; and Manish Bhatt, who made that connection. Jim Schwoebel also thanks his research
+collaborators on prompt-injection and healthcare security benchmarks over the past two years. Ken Huang, Jaafer
+Rahmani and Anh Nguyen The reviewed the public draft; their comments changed the trust rubric, the reviewer rules, the
+bill of materials, the threat mapping and the pilot design, and Jaafer Rahmani contributed the measurements in
+Section~\ref{sec:pilots}. Ingrida (\texttt{@ingridaquome}) and Rome Thorstenson contributed the pull requests and
+issues that closed the control-run, identity-reset, reviewer-diversity and split-view gaps. Hart Montgomery and Erkan
+Tairi are co-authors of the companion paper, whose formalization found requirements this design had left implicit.
+Errors and opinions are the authors'.
 
 \begin{thebibliography}{99}\small
 \bibitem{qudisclose} Quome. qudisclose: coordinated vulnerability disclosure, agent to agent. \url{https://github.com/quome-cloud/qudisclose}, 2026.
@@ -1006,15 +1179,26 @@ opinions are the author's.
 \bibitem{csadisclosure} Cloud Security Alliance. The AI agent disclosure vacuum: the accountability gap. Whitepaper, April 2026.
 \bibitem{skillslsa} V. P. Bhardwaj. Formal analysis and supply chain security for agentic AI skills. arXiv:2603.00195, 2026.
 \bibitem{agentoutput} C. Koch. From agent output to authorized transition. arXiv:2609.28216, 2026.
+\bibitem{vslaformal} J. Schwoebel, H. Montgomery, E. Tairi. \vsla{}: a formal treatment of supply-chain levels for machine-to-machine vulnerability disclosure. Companion paper, draft, December 2026. \url{https://github.com/AAI-Society/vsla}.
+\bibitem{maestro} K. Huang. Agentic AI threat modeling framework: MAESTRO. Cloud Security Alliance, February 2025.
+\bibitem{aivss} OWASP. AI Vulnerability Scoring System (AIVSS). \url{https://aivss.owasp.org}.
+\bibitem{ans} K. Huang, V. S. Narajala, I. Habler, A. Sheriff. Agent Name Service (ANS): a universal directory for secure AI agent discovery and interoperability. arXiv:2505.10609, 2025.
+\bibitem{ast10} OWASP. Agentic Skills Top 10 (AST10). 2026.
+\bibitem{rfc9116} E. Foudil, Y. Shafranovich. A file format to aid in security vulnerability disclosure. RFC 9116, 2022.
+\bibitem{cra} Regulation (EU) 2024/2847 of the European Parliament and of the Council (Cyber Resilience Act), Article 14, Reporting obligations of manufacturers. 2024.
+\bibitem{iec62443} IEC 62443-4-1:2018. Security for industrial automation and control systems, Part 4-1: Secure product development lifecycle requirements.
+\bibitem{iso21434} ISO/SAE 21434:2021. Road vehicles, Cybersecurity engineering.
+\bibitem{ossscanner} Anthropic Frontier Red Team. An opt-in vulnerability-finding service for open-source software. \url{https://www.anthropic.com/research/launching-opt-in-vuln-finding-service-for-open-source}, October 2026.
 \end{thebibliography}
 
 \appendix
-\section{Revision history: what the reviews found}
+\section{Changes from earlier drafts}
 \label{app:history}
 
-This draft is the fourth. Five adversarial reviews over three rounds probed the artefacts (the verifier, the rubric,
-the ledger and the implementation) rather than the prose. Each attack below is a failing test in the reference suite
-(Figure~\ref{fig:attacks}); the body describes the design as it now stands.
+The body describes the design as it now stands; this appendix is where its history lives. Before the first public
+draft, five adversarial reviews over three rounds probed the artefacts (the verifier, the rubric, the ledger and the
+implementation) rather than the prose. Each attack below is a regression test in the reference suite
+(Figure~\ref{fig:attacks}). Revision 5 then records what public review of that draft changed.
 
 \paragraph{Round 1 (two reviews of the first draft).}
 \begin{itemize}
@@ -1051,6 +1235,18 @@ the ledger and the implementation) rather than the prose. Each attack below is a
   \item A signed timestamp could stand in for log inclusion.
   \item The key lifecycle was specified but not implemented.
   \item Three of seven read surfaces in qudisclose did not gate embargoed cases.
+\end{itemize}
+
+\paragraph{Revision 5 (public comments on the first public draft).}
+\begin{itemize}
+  \item \texttt{import subject; assert False} reached Evidence \lvl{2}. Finding \lvl{2} now requires a passing control run of the unchanged test.
+  \item A disqualifying outcome could be buried under fifty later entries, and a disqualified key cost no more than a new one. Disqualification now holds for the key chain, without a lookback, and platforms keep a per-operator record (T26).
+  \item One fresh rejection halved any score, and one same-day rejection scored like ten. Recency is now scaled by history size and is a smooth exponential. A vouch lowered precision; it now adds a countersigner only.
+  \item Reviewer diversity rested on the finder's own family labels, the reviewer read finder-authored test output as fact, and the receipt did not say which reviewer approved. Families are now derived by the receiver, two undeclared families are required when models cannot be verified, the reviewer gets the runner's structured result, and the receipt names each reviewer's model and version.
+  \item A trimmed ledger was caught only by the platform whose entry was omitted, and entries carried only their countersigner's time. Outcome commitments in a transparency log address both.
+  \item The single level hid which pillar set it. It is now reported with the pillar levels beside it.
+  \item The bill of materials covered models only; it now covers skills, MCP servers, plugins and tools. The classifier's wording excluded crash, sanitizer and hang findings; the specification says how they are expressed. Device testbeds are isolation classes. An optional \texttt{introducedIn} field records a bisection.
+  \item The paper presented \lvl{3} without saying that nothing can reach it yet, read as arguing for 7-day embargoes, called tests that pass ``failing tests'', and carried its revision history through the body. All four are corrected, and a competing-interests statement is added.
 \end{itemize}
 
 \end{document}

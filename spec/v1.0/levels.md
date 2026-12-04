@@ -7,7 +7,10 @@ below *n* as well as its own. Levels are per track (Finding, Patch); a disclosur
 level on each.
 
 Every level is judged on three **pillars**. A level is granted only when all three pillars meet it; the
-weakest pillar sets the level.
+weakest pillar sets the level. Because a minimum hides which pillar set it, a verifier reports the level with each
+pillar's level beside it and what the Environment level rests on, for example
+`Finding L2 (Evidence L2 · Identity L2 · Environment L2, api-served)`, and a policy may gate on a pillar by
+itself ([VSLA-V-9](requirements.md)).
 
 | Pillar | The question it answers | What it is made of |
 |---|---|---|
