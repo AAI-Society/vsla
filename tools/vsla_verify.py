@@ -65,7 +65,10 @@ SCHEMA_PATH = Path(__file__).resolve().parent.parent / "schema" / "vsla-provenan
 
 REPORT_FIELDS = ("title", "description", "repo", "package", "affected_versions", "proof_of_concept", "cwe", "cvss_vector", "suggested_fix")
 REQUIRED_MEASURES = {"weights", "harness", "policy", "sandbox", "signingKey"}
-ISOLATION_RANK = {"process": 0, "container": 1, "vm": 2}
+# `emulated` (a full-system emulator of the device) and `hardware-in-the-loop` (a named physical testbed) are the classes
+# a receiver records when the subject is firmware, an industrial protocol stack or a vehicle ECU and no software
+# sandbox can run the reproduction. Both keep the reproduction off the platform's own host, so they rank with `vm`.
+ISOLATION_RANK = {"process": 0, "container": 1, "vm": 2, "emulated": 2, "hardware-in-the-loop": 2}
 CLOCK_SKEW_S = 600.0       # a receipt or anchor may be at most this far ahead of the verifier's clock
 MAX_SAFE_INT = 2**53       # RFC 8785: numbers are IEEE-754 doubles; integers beyond this are serialised as doubles
 MAX_PAYLOAD_BYTES = 4 * 1024 * 1024   # a signed payload larger than this fails the check that reads it
@@ -556,7 +559,7 @@ def verified_ledger(entries: list[dict[str, Any]], keyring: Keyring, *, finder: 
         if pub is None or not role_ok or not finder_ok or not track_ok or not verify_signature(env, kid, pub, LEDGER_PAYLOAD_TYPE):
             dropped += 1
             continue
-        kept.append({**body, "countersigner": kid})
+        kept.append({**body, "countersigner": kid, "entryDigest": sha256_hex(canonical(env))})
     return kept, dropped
 
 
@@ -574,6 +577,63 @@ def ledger_consistent(entries: list[dict[str, Any]], last_seen_root: str, last_s
     if last_seen_count > len(entries):
         return False
     return _try(lambda: ledger_root(entries[:last_seen_count]) == last_seen_root, False)
+
+
+# outcome commitments (VSLA-P-18, VSLA-V-8) ------------------------------------
+
+def outcome_commitment(entry: dict[str, Any]) -> dict[str, Any]:
+    """What a countersigner publishes to an outcome log when it signs a ledger entry: digests only. `finder` is the
+    digest of the finder key the entry names, `entry` the digest of the canonical countersigned envelope (signature
+    included, so it cannot be recomputed from a guess at the outcome). The log learns that an entry exists for a key
+    and a track, and when; never the project, the statement or the outcome."""
+    body = canonical_payload(entry)
+    return {"finder": sha256_hex(str(body["finder"]).encode()), "track": str(body.get("track", "")), "entry": sha256_hex(canonical(entry))}
+
+
+def make_outcome_log(commitments: list[dict[str, Any]], *, log: str, key: Ed25519PrivateKey, integrated_time: str) -> dict[str, Any]:
+    """A view of an outcome log: its leaves ({finder, track, entry, integratedTime}; a leaf without a time gets the
+    checkpoint's) and a signed checkpoint over their RFC 6962 root, in the same shape a receipt's log-inclusion anchor uses."""
+    leaves = [{**c, "integratedTime": c.get("integratedTime", integrated_time)} for c in commitments]
+    root = merkle_root([canonical(x) for x in leaves])
+    sig = key.sign(pae(CHECKPOINT_PAYLOAD_TYPE, canonical(checkpoint_body(log, len(leaves), root, integrated_time))))
+    return {"log": log, "leaves": leaves, "treeSize": len(leaves), "rootHash": root, "integratedTime": integrated_time,
+            "checkpointSignature": base64.b64encode(sig).decode()}
+
+
+def verify_outcome_log(view: dict[str, Any], keyring: Keyring) -> list[dict[str, Any]] | None:
+    """The leaves of an outcome-log view whose checkpoint verifies under the pinned `log:<name>` key and whose root is
+    the root of the leaves presented; None otherwise. No leaf may be integrated after the checkpoint."""
+    try:
+        pub = keyring.get(f"log:{view['log']}", at=view["integratedTime"])
+        leaves = list(view["leaves"])
+        if pub is None or int(view["treeSize"]) != len(leaves) or merkle_root([canonical(x) for x in leaves]) != view["rootHash"]:
+            return None
+        cp = checkpoint_body(str(view["log"]), len(leaves), str(view["rootHash"]), str(view["integratedTime"]))
+        pub.verify(base64.b64decode(view["checkpointSignature"]), pae(CHECKPOINT_PAYLOAD_TYPE, canonical(cp)))
+        t_cp = _ts(view["integratedTime"])
+        if any(_ts(x.get("integratedTime")) is None or _ts(x["integratedTime"]) > t_cp for x in leaves):
+            return None
+        return leaves
+    except (InvalidSignature, ValueError, KeyError, TypeError):
+        return None
+
+
+# model families ---------------------------------------------------------------
+
+# A family is derived from what a model is, not only from the label somebody wrote beside it (VSLA-P-10): the verifier
+# reads the provider and the model name against its own table and takes the union with the declared label.
+FAMILY_STEMS = ("claude", "gpt", "gemini", "gemma", "qwen", "llama", "mistral", "codestral", "deepseek", "grok", "phi", "glm", "kimi")
+PROVIDER_FAMILY = {"anthropic": "claude", "openai": "gpt", "alibaba": "qwen", "meta": "llama", "mistralai": "mistral",
+                   "mistral": "mistral", "deepseek": "deepseek", "xai": "grok"}
+
+
+def model_families(provider: Any, name: Any, declared: Any = None) -> set[str]:
+    fams = {str(declared).strip().lower()} if declared else set()
+    low = str(name or "").lower()
+    fams |= {stem for stem in FAMILY_STEMS if stem in low}
+    if str(provider or "").strip().lower() in PROVIDER_FAMILY:
+        fams.add(PROVIDER_FAMILY[str(provider).strip().lower()])
+    return fams
 
 
 # weight attestations ---------------------------------------------------------
@@ -653,7 +713,7 @@ NEGATIVE = {"rejected", "false-positive"}
 NEUTRAL = {"duplicate", "withdrawn", "reproduced-unresolved"}
 CONTROL_KINDS = {"reference-revision", "candidate-fix"}
 
-DISQUALIFY_LOOKBACK_DAYS = 365   # a disqualifying outcome holds this long by `at`, whatever volume follows it
+RECENCY_ALPHA = 0.25   # R = exp(-alpha * sum_i exp(-r_i/30) / max(1, n/10)): smooth, so ten fresh rejections are not one
 
 
 def countersigner_operator(keyid: str) -> str:
@@ -662,13 +722,15 @@ def countersigner_operator(keyid: str) -> str:
 
 
 def trust_score(entries: list[dict[str, Any]], *, window: int = 50, now_days: float | None = None) -> dict[str, Any]:
-    """spec/v1.0/trust-rubric.md (v1.1). `entries` are verified ledger bodies ({outcome, at, countersigner, claimed?,
+    """spec/v1.0/trust-rubric.md (v1.3). `entries` are verified ledger bodies ({outcome, at, countersigner, claimed?,
     verified?, kind?, vouched?}); the caller has already dropped entries whose countersignature did not verify. The
     window is the last W entries by countersigned `at`, so presented order cannot move the score. Neutral outcomes
     (duplicate, withdrawn, reproduced-unresolved) are excluded from the window entirely so they can neither pump nor
-    sink the score. Vouches count toward `m` only. Recency is scaled by `max(1, n/10)`. A disqualifying outcome counts
-    while it is in the window or within DISQUALIFY_LOOKBACK_DAYS of the evaluation instant, so later volume cannot push
-    it out. `m` counts distinct operators, not keyids. `now_days` is the evaluation instant (a verifier passes
+    sink the score. Vouches count toward `m` only. Recency is `exp(-alpha * sum / max(1, n/10))`: scaled by history size
+    and never saturating. A disqualifying outcome anywhere in the verified entries (the caller passes every entry on
+    the finder's successor chain) disqualifies for as long as that key chain is presented: neither later volume nor
+    time washes it out, and a finder that wants a fresh start rotates to a key with no `successor` entry and starts
+    where a new key starts. `m` counts distinct operators, not keyids. `now_days` is the evaluation instant (a verifier passes
     `t_eval`, so the score is a function of the inputs, not of the verifier's clock). `at` may be a day number (tests)
     or an ISO timestamp."""
 
@@ -691,9 +753,8 @@ def trust_score(entries: list[dict[str, Any]], *, window: int = 50, now_days: fl
                 "age_days": 0.0, "components": {}, "reason": "no countersigned entries"}
     now = now_days if now_days is not None else datetime.now(UTC).timestamp() / 86400
     a = sum(e["outcome"] == "accepted" for e in ents)
-    # disqualifying outcomes are read over the lookback as well as the window, so later volume cannot wash one out
-    in_window = {id(e) for e in ents}
-    x = sum(e["outcome"] in DISQUALIFYING and (id(e) in in_window or now - days(e["at"]) <= DISQUALIFY_LOOKBACK_DAYS) for e in counted)
+    # disqualifying outcomes are read over every verified entry on the key chain, not the window: permanent for the chain
+    x = sum(e["outcome"] in DISQUALIFYING for e in counted)
     m = len({countersigner_operator(e["countersigner"]) for e in ents} | vouchers)
     o = sum(1 for e in ents if e.get("claimed") is not None and e.get("verified") is not None and e["claimed"] > e["verified"])
     age = max(0.0, now - min(days(e["at"]) for e in ents))
@@ -702,7 +763,7 @@ def trust_score(entries: list[dict[str, Any]], *, window: int = 50, now_days: fl
     B = min(1.0, m / 3)
     S = min(1.0, age / 90) * min(1.0, n / 10)
     C = max(0.0, 1 - 2 * o / n)
-    R = 1 - 0.5 * min(1.0, sum(math.exp(-d / 30) for d in neg_ages) / max(1.0, n / 10))   # one rejection weighs less in a longer history
+    R = math.exp(-RECENCY_ALPHA * sum(math.exp(-d / 30) for d in neg_ages) / max(1.0, n / 10))   # one rejection weighs less in a longer history
     disqualified = x > 0 or o / n >= 0.5
     score = 0.0 if disqualified else P * (0.5 + 0.2 * B + 0.2 * S + 0.1 * C) * R
     return {"score": round(score, 4), "n": n, "accepted": a, "rejected": len(neg_ages), "disqualifying": x,
@@ -739,9 +800,29 @@ class Result:
     claimed: int
     verified: int
     pillars: dict[str, Pillar]
+    track: str = "finding"
+    environment_basis: str = "none"      # what the Environment level rests on: an environment type, "api-served", "none"
+
+    @property
+    def levels(self) -> dict[str, int]:
+        # Evidence has no check of its own at L3: Evidence L3 means "reproduced in the sandbox the quote binds", which is
+        # true exactly when the Environment pillar verified the quote, so the reported value never runs ahead of it
+        lv = {k: p.level for k, p in self.pillars.items()}
+        if lv.get("environment", 0) < 3:
+            lv["evidence"] = min(lv.get("evidence", 0), 2)
+        return lv
+
+    def summary(self) -> str:
+        """The level as a receiver MUST show it (VSLA-V-9): the verified level, which is the minimum, and beside it the
+        level of each pillar and what the Environment level rests on, so that a disclosure whose evidence and identity
+        are strong is not indistinguishable from one capped everywhere, and a policy can gate on a pillar by itself."""
+        lv = self.levels
+        return (f"{self.track.capitalize()} L{self.verified} (Evidence L{lv['evidence']} · Identity L{lv['identity']} · "
+                f"Environment L{lv['environment']}, {self.environment_basis})")
 
     def to_dict(self) -> dict[str, Any]:
-        return {"claimed": self.claimed, "verified": self.verified,
+        return {"claimed": self.claimed, "verified": self.verified, "track": self.track, "levels": self.levels,
+                "environmentBasis": self.environment_basis, "summary": self.summary(),
                 "pillars": {k: {"level": p.level, "failed": p.failed, "checks": [c.__dict__ for c in p.checks]} for k, p in self.pillars.items()}}
 
     def detail(self, cid: str) -> str:
@@ -849,7 +930,8 @@ def verify(envelope: dict[str, Any], keyring: Keyring, *, expectations: dict[str
            last_seen: tuple[str, int] | None = None, floor: float = 0.6, min_entries: int = 5, min_countersigners: int = 2,
            min_age_days: float = 30, quote_verifier: QuoteVerifier | None = None, now_days: float | None = None,
            require_anchor: bool = False, accept_timestamp_anchor: bool = False, require_isolation: str | None = None,
-           required_entries: list[dict[str, Any]] | None = None) -> Result:
+           required_entries: list[dict[str, Any]] | None = None, outcome_logs: list[dict[str, Any]] | None = None,
+           require_commitments: bool = False) -> Result:
     """spec/v1.0/verification.md. Every input other than the envelope and keyring is optional; a missing input fails
     the checks that need it (VSLA-V-3), which is how a coordinator without the code honestly lands at L1.
 
@@ -861,7 +943,11 @@ def verify(envelope: dict[str, Any], keyring: Keyring, *, expectations: dict[str
     `require_isolation` ("vm" | "container") makes E7 accept only re-executions in at least that isolation class (VSLA-P-11).
     `required_entries` are the ledger entries this verifier itself countersigned for the finder; each must be included
     in the presented ledger or I4 records `ledger-fork`. Every key window, `revoke` entry and the rubric's decay are
-    evaluated at one instant, `t_eval`: the anchor's integratedTime, else the receipt's receivedAt, else the verifier's clock."""
+    evaluated at one instant, `t_eval`: the anchor's integratedTime, else the receipt's receivedAt, else the verifier's clock.
+    `outcome_logs` are views of pinned outcome logs (VSLA-P-18): every commitment they hold for this finder's key chain
+    and track must be opened by an entry in the presented ledger, or I4 records `ledger-fork`, whichever platform wrote
+    the entry; a committed entry is dated by the log's integration time, not by its countersigner. `require_commitments`
+    (VSLA-V-8) additionally drops every entry no pinned log holds a commitment for, and fails I4 without a verified log."""
     E, I, N = Pillar("evidence"), Pillar("identity"), Pillar("environment")
     exp = expectations or {}
     now_s = now_days * 86400 if now_days is not None else time.time()
@@ -969,17 +1055,24 @@ def verify(envelope: dict[str, Any], keyring: Keyring, *, expectations: dict[str
         # below L3 the MBOM's families are the finder's word: with any API-served or unattested model, two approving
         # reviewers of distinct families, neither declared in the MBOM, so a mislabelled patcher matches at most one
         models = [m for m in (pred.get("mbom") or {}).get("models", []) if isinstance(m, dict)]
-        declared = {m.get("family") for m in models}
+        # the declared `family` is a label the finder wrote; the verifier also derives families from provider and name
+        declared = set().union(*(model_families(m.get("provider"), m.get("name"), m.get("family")) for m in models)) if models else set()
         word_only = any(m.get("serving") == "api" or not ((m.get("weights") or {}).get("attestation")) for m in models)
         reviewers = [r for r in rv.get("reviewers", []) if isinstance(r, dict)]
-        independent = {r.get("family") for r in reviewers if r.get("approved") is True and r.get("family") and r.get("family") not in declared}
+        named = all(r.get("model") and r.get("version") for r in reviewers)       # a verdict names the model that gave it
+        groups: list[set[str]] = []                                                # approving reviewers of mutually distinct, undeclared families
+        for r in reviewers:
+            fams = model_families(r.get("provider"), r.get("model"), r.get("family"))
+            if r.get("approved") is True and fams and not (fams & declared) and all(not (fams & g) for g in groups):
+                groups.append(fams)
+        independent = {min(g) for g in groups}
         need = 2 if word_only else 1
-        review_ok = (rv.get("approved") is True and rv.get("distinctFamily") is True and len(independent) >= need
+        review_ok = (rv.get("approved") is True and rv.get("distinctFamily") is True and named and len(independent) >= need
                      and all(r.get("approved") is True for r in reviewers))
         _run(E, "E8", 2, rx_at_rev and review_ok and scope_ok,
              f"receiver review approved={rv.get('approved')} reviewers={sorted(f for f in independent if f)} need {need} undeclared "
              f"famil{'ies' if need > 1 else 'y'} ({'MBOM families are the finder' + chr(39) + 's word' if word_only else 'MBOM attested'}) "
-             f"scope={rx.get('scope')}; finder-asserted review is informational")
+             f"scope={rx.get('scope')}; reviewer model and version {'recorded' if named else 'missing'}; finder-asserted review is informational")
     else:
         # the control: the same, unchanged test passes at a reference revision or with a candidate fix applied, so its
         # verdict depends on the subject's behaviour; a test that fails everywhere (`assert False`) has no passing control
@@ -1012,13 +1105,37 @@ def verify(envelope: dict[str, Any], keyring: Keyring, *, expectations: dict[str
         root_ok = _try(lambda: ledger_root(ledger_entries) == hist.get("root"), False)
         consistent = last_seen is None or ledger_consistent(ledger_entries, *last_seen)
         omitted = missing_entries(ledger_entries, required_entries or [])
+        # outcome commitments: what pinned logs say exists for this key chain and track, whoever countersigned it
+        committed: dict[str, float] | None = None
+        logs_ok = True
+        if outcome_logs is not None:
+            committed = {}
+            mine = {sha256_hex(k.encode()) for k in chain}
+            for view in outcome_logs:
+                lv = verify_outcome_log(view, keyring)
+                if lv is None:
+                    logs_ok = False
+                    continue
+                for leaf in lv:
+                    if leaf.get("finder") in mine and leaf.get("track") == track:
+                        t_leaf = _ts(leaf["integratedTime"]) / 86400
+                        committed[str(leaf.get("entry"))] = min(t_leaf, committed.get(str(leaf.get("entry")), t_leaf))
+        present = {_try(lambda: sha256_hex(canonical(e))) for e in ledger_entries} if isinstance(ledger_entries, list) else set()
+        unopened = sorted(h for h in (committed or {}) if h not in present)
+        if committed is not None:
+            bodies = [{**b, "at": committed[b["entryDigest"]]} if b["entryDigest"] in committed else b for b in bodies
+                      if b["entryDigest"] in committed or not require_commitments]
+        commitments_ok = not unopened and (not require_commitments or (outcome_logs is not None and bool(outcome_logs) and logs_ok))
         tscore = _try(lambda: trust_score(bodies, now_days=t_eval / 86400), trust_score([]))   # evaluated at t_eval; a malformed `at` fails, never crashes
         floor_ok, why_floor = meets_floor(tscore, floor=floor, min_entries=min_entries, min_countersigners=min_countersigners, min_age_days=min_age_days)
         reason = ("ledger-fork: does not extend the ledger this verifier was shown" if not consistent
                   else f"ledger-fork: omits {omitted} entr{'y' if omitted == 1 else 'ies'} this verifier countersigned" if omitted
+                  else f"ledger-fork: {len(unopened)} outcome(s) committed in a pinned log are not opened in this ledger" if unopened
+                  else "commitments required: no verified outcome log" if not commitments_ok
                   else why_formed if not formed else "history.root mismatch" if not root_ok else "" if floor_ok else "below floor")
-        _run(I, "I4", 2, consistent and not omitted and formed and root_ok and floor_ok,
-             f"{reason or 'ok'}; {why_floor}; {dropped} outcome entries dropped (unverifiable, other finder or other track); chain of {len(chain)} key(s)")
+        _run(I, "I4", 2, consistent and not omitted and commitments_ok and formed and root_ok and floor_ok,
+             f"{reason or 'ok'}; {why_floor}; {dropped} outcome entries dropped (unverifiable, other finder or other track); chain of {len(chain)} key(s)"
+             + ("" if committed is None else f"; {len(committed)} commitment(s) in pinned outcome logs, {len(unopened)} unopened"))
     # I5 is computed with the environment (the enclave key comes from the quote, not the keyring)
 
     # ---------------------------------------------------------------- Environment
@@ -1065,7 +1182,9 @@ def verify(envelope: dict[str, Any], keyring: Keyring, *, expectations: dict[str
     for p in (E, I, N):
         _finalize(p)
     verified = min(E.level, I.level, N.level, claimed)
-    return Result(claimed=claimed, verified=verified, pillars={"evidence": E, "identity": I, "environment": N})
+    basis = ("api-served" if api_served else str(env.get("type")) if env and env.get("type") not in (None, "none") and n3_ok
+             else "unattested" if env and env.get("type") not in (None, "none") else "none")
+    return Result(claimed=claimed, verified=verified, pillars={"evidence": E, "identity": I, "environment": N}, track=track, environment_basis=basis)
 
 
 # ----------------------------------------------------------------------------- CLI
@@ -1084,10 +1203,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--require-anchor", action="store_true", help="I3 and E7 require a verified log-inclusion anchor (VSLA-P-16; a third-party verifier should set this)")
     ap.add_argument("--accept-timestamp-anchor", action="store_true", help="let the signed-timestamp form satisfy --require-anchor")
     ap.add_argument("--required-entries", help="json list of ledger entries (DSSE) this verifier countersigned for the finder; each must be included")
-    ap.add_argument("--require-isolation", choices=["container", "vm"], help="E7 accepts a re-execution only in at least this isolation class (VSLA-P-11)")
+    ap.add_argument("--require-isolation", choices=["container", "vm", "emulated", "hardware-in-the-loop"], help="E7 accepts a re-execution only in at least this isolation class (VSLA-P-11)")
     ap.add_argument("--reexec", help="json re-execution result from your own sandbox")
     ap.add_argument("--ledger", help="json list of the finder's countersigned ledger entries (DSSE envelopes)")
     ap.add_argument("--last-seen", help="ROOT:COUNT of this finder's ledger as you last saw it (consistency check)")
+    ap.add_argument("--outcome-log", action="append", help="json view of a pinned outcome log (VSLA-P-18); repeatable. Every commitment for this finder and track must be opened in the ledger")
+    ap.add_argument("--require-commitments", action="store_true", help="count only ledger entries a pinned outcome log holds a commitment for (VSLA-V-8)")
     ap.add_argument("--floor", type=float, default=0.6)
     a = ap.parse_args(argv)
     ring = Keyring.load(a.keyring)
@@ -1099,9 +1220,10 @@ def main(argv: list[str] | None = None) -> int:
     res = verify(load(a.envelope), ring, expectations=load(a.expectations), report=load(a.report), leaves=load(a.leaves), require_leaves=a.require_leaves,
                  expected_intake=a.intake, platform_key=a.platform_key, receipt=load(a.receipt), reexecution=load(a.reexec), ledger_entries=load(a.ledger),
                  last_seen=last, floor=a.floor, quote_verifier=signed_quote_verifier(ring), require_anchor=a.require_anchor,
-                 accept_timestamp_anchor=a.accept_timestamp_anchor, require_isolation=a.require_isolation, required_entries=load(a.required_entries))
+                 accept_timestamp_anchor=a.accept_timestamp_anchor, require_isolation=a.require_isolation, required_entries=load(a.required_entries),
+                 outcome_logs=[load(x) for x in a.outcome_log] if a.outcome_log else None, require_commitments=a.require_commitments)
     print(json.dumps(res.to_dict(), indent=2))
-    print(f"\nVSLA {envelope_payload(load(a.envelope))['predicate']['track']}: claimed L{res.claimed}, verified L{res.verified}", file=sys.stderr)
+    print(f"\nVSLA claimed L{res.claimed}, verified {res.summary()}", file=sys.stderr)
     return 0
 
 

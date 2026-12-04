@@ -55,8 +55,10 @@ treat those entries as confidential (P-13), and countersigners should not write 
 maintainer declines to fix. The full answer would be selective disclosure (present entries from countersigners B does
 not pin as Merkle leaf hashes only, which keeps the root and the consistency checks), but that also lets a finder hide
 a pinned platform's rejection from a third platform that also pins it, because B cannot tell which hidden leaf was
-whose. It is an open problem; a shared transparency log of entries, which the spec already names as the remedy for
-split views, would need the same answer.
+whose. Outcome commitments (VSLA-P-18) fix the *public* side of this: the log that makes omission detectable holds
+digests only, so nobody learns a project or an outcome from it, only that a finder key has entries and when.
+Selective disclosure toward the receiving platform is still open: to hide an entry safely B would have to learn
+that its countersigner is not one B pins without learning who it is, and we have no construction for that yet.
 
 **Why a trust ledger instead of a bounty?**
 Bounties pay for findings and so reward volume and first-to-file. Maintainers of core infrastructure have

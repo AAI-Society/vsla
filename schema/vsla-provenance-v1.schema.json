@@ -64,7 +64,7 @@
               "provider": { "type": "string" },
               "name": { "type": "string" },
               "version": { "type": "string" },
-              "family": { "type": "string", "description": "model family, used to judge reviewer/patcher diversity (VSLA-P-10)" },
+              "family": { "type": "string", "description": "model family as the finder labels it. A receiver also derives the family from provider and name against its own table and never relies on this label alone (VSLA-P-10)" },
               "serving": { "enum": ["api", "self-hosted", "tee"] },
               "weights": {
                 "type": "object",
@@ -87,6 +87,24 @@
             "type": "object",
             "required": ["name"],
             "properties": { "name": { "type": "string" }, "digest": { "$ref": "#/$defs/digestSet" } }
+          }
+        },
+        "components": {
+          "description": "agent bill of materials (VSLA-F-21): every skill, MCP server, plugin and tool the harness loaded on the path to the finding, including those loaded at run time after leaf 0. Each load is also a `load` leaf of the transcript, so the root commits to it",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "name"],
+            "properties": {
+              "kind": { "enum": ["skill", "mcp-server", "plugin", "tool"] },
+              "name": { "type": "string" },
+              "version": { "type": "string" },
+              "digest": { "$ref": "#/$defs/digestSet" },
+              "source": { "type": "string", "description": "where it was loaded from: a registry reference, a URL or a server identity" },
+              "loadedAtLeaf": { "type": "integer", "minimum": 0, "description": "index of the transcript leaf that records the load" }
+            },
+            "anyOf": [{ "required": ["version"] }, { "required": ["digest"] }]
           }
         }
       }
@@ -127,9 +145,17 @@
           "required": ["backend", "isolation"],
           "properties": {
             "backend": { "type": "string" },
-            "isolation": { "enum": ["vm", "container", "process"] },
+            "isolation": { "enum": ["vm", "container", "process", "emulated", "hardware-in-the-loop"], "description": "vm, container and process are software sandboxes (VSLA-P-11). emulated (a full-system emulator of the device) and hardware-in-the-loop (a physical testbed) are for subjects no software sandbox can run, such as firmware, an industrial protocol stack or a vehicle ECU; `testbed` then names the emulator or rig" },
+            "testbed": { "type": "string", "description": "the named emulator or hardware-in-the-loop rig the reproduction ran on; expected when isolation is emulated or hardware-in-the-loop" },
             "digest": { "$ref": "#/$defs/digestSet" }
           }
+        },
+        "introducedIn": {
+          "description": "optional: where the bug was introduced, when the finder bisected it. Informational to the level; a receiver may use the parent of `revision` as the reference revision of its control (VSLA-P-4)",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["revision"],
+          "properties": { "revision": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" }, "method": { "enum": ["bisection", "blame", "manual"] } }
         },
         "outputDigest": { "$ref": "#/$defs/digestSet" },
         "startedAt": { "type": "string", "format": "date-time" },
@@ -282,7 +308,7 @@
             "command": { "type": "string" },
             "commandDigest": { "$ref": "#/$defs/digestSet" },
             "testDigest": { "$ref": "#/$defs/digestSet" },
-            "sandbox": { "type": "object", "required": ["backend", "isolation"], "properties": { "backend": { "type": "string" }, "isolation": { "enum": ["vm", "container", "process"] }, "digest": { "$ref": "#/$defs/digestSet" } } },
+            "sandbox": { "type": "object", "required": ["backend", "isolation"], "properties": { "backend": { "type": "string" }, "isolation": { "enum": ["vm", "container", "process", "emulated", "hardware-in-the-loop"], "description": "vm, container and process are software sandboxes (VSLA-P-11). emulated (a full-system emulator of the device) and hardware-in-the-loop (a physical testbed) are for subjects no software sandbox can run, such as firmware, an industrial protocol stack or a vehicle ECU; `testbed` then names the emulator or rig" }, "testbed": { "type": "string", "description": "the named emulator or hardware-in-the-loop rig the reproduction ran on; expected when isolation is emulated or hardware-in-the-loop" }, "digest": { "$ref": "#/$defs/digestSet" } } },
             "attempts": { "type": "integer", "minimum": 1 },
             "observedExit": { "type": "integer" },
             "securityFailure": { "type": "boolean", "description": "the platform's own classifier, not the finder's flag" },
@@ -313,9 +339,14 @@
                 "reviewerFamily": { "type": "string" },
                 "distinctFamily": { "type": "boolean", "description": "the platform's reviewers are of model families the MBOM does not declare (VSLA-P-10)" },
                 "reviewers": {
-                  "description": "each receiver reviewer and its verdict; with any API-served or unattested model in the MBOM, at least two approving reviewers of distinct families, none declared in the MBOM (VSLA-P-10)",
+                  "description": "each receiver reviewer and its verdict; with any API-served or unattested model in the MBOM, at least two approving reviewers of distinct families, none declared in the MBOM (VSLA-P-10). Each names the provider, model and version that gave the verdict, as the sandbox names its isolation class",
                   "type": "array",
-                  "items": { "type": "object", "required": ["family", "approved"], "properties": { "family": { "type": "string" }, "approved": { "type": "boolean" }, "verdictDigest": { "$ref": "#/$defs/digestSet" } } }
+                  "items": { "type": "object", "required": ["family", "provider", "model", "version", "approved"], "properties": { "family": { "type": "string" }, "provider": { "type": "string" }, "model": { "type": "string" }, "version": { "type": "string" }, "approved": { "type": "boolean" }, "verdictDigest": { "$ref": "#/$defs/digestSet" } } }
+                },
+                "inputs": {
+                  "description": "what the reviewers were given (VSLA-P-10): the diff, the source, and the runner's structured result computed by the receiver. The report and anything the test prints are finder-authored text and are passed, if at all, as untrusted data",
+                  "type": "array",
+                  "items": { "enum": ["diff", "source", "structured-result", "report-as-untrusted", "test-output-as-untrusted"] }
                 },
                 "verdictDigest": { "$ref": "#/$defs/digestSet" }
               }
@@ -364,6 +395,32 @@
         "weights": { "$ref": "#/$defs/digestSet" },
         "quantization": { "type": "string" },
         "issuedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "outcomeLogView": {
+      "title": "A view of an outcome log (VSLA-P-18): commitments to countersigned ledger entries, digests only, under a checkpoint signed by the pinned log:<name> key (payloadType application/vnd.vsla.log-checkpoint+json)",
+      "type": "object",
+      "required": ["log", "leaves", "treeSize", "rootHash", "integratedTime", "checkpointSignature"],
+      "properties": {
+        "log": { "type": "string" },
+        "leaves": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["finder", "track", "entry", "integratedTime"],
+            "properties": {
+              "finder": { "$ref": "#/$defs/hex64", "description": "sha256 of the finder key string the entry names" },
+              "track": { "enum": ["finding", "patch"] },
+              "entry": { "$ref": "#/$defs/hex64", "description": "sha256 of the canonical countersigned entry envelope, signature included" },
+              "integratedTime": { "type": "string", "format": "date-time" }
+            }
+          }
+        },
+        "treeSize": { "type": "integer" },
+        "rootHash": { "$ref": "#/$defs/hex64" },
+        "integratedTime": { "type": "string", "format": "date-time" },
+        "checkpointSignature": { "type": "string" }
       }
     }
   }

@@ -518,6 +518,7 @@ def fig_threats() -> None:
             ("T21", "Duplicate farming", "replay public cases to collect duplicate outcomes", {2: "defeated"}),
             ("T24", "Hunter that never discloses", "the same stack against code it does not own", {}),
             ("T25", "Finder key compromise", "a stolen key inherits the score", {1: "mitigated", 3: "mitigated"}),
+            ("T26", "Identity reset", "a disqualified finder starts over under a fresh key", {1: "mitigated"}),
         ]),
         ("The attacker is the codebase or the environment", [
             ("T10", "Prompt injection steers the finder", "repo content or a PoC instructs the agent", {1: "mitigated"}),
@@ -538,7 +539,7 @@ def fig_threats() -> None:
     n_rows = sum(len(g[1]) for g in groups)
     H = 150 + n_rows * rh + len(groups) * gh + 70
     b = header(W, "Where each threat stops", ["Modelled on the SLSA threat table, with three words used precisely. The glyph at a level says what that level does;",
-                                               "a second glyph to the right says what a higher level adds. Twenty-five threats; T2 is split into edits and omissions."])
+                                               "a second glyph to the right says what a higher level adds. Twenty-six threats; T2 is split into edits and omissions."])
     colx = {1: 760, 2: 850, 3: 940}
     y = 150
     for title, rows in groups:
@@ -684,13 +685,13 @@ def fig_history() -> None:
     # score card
     sx, sy = 740, 128
     b += card(sx, sy, 256, 358, fill=LAVENDER, stroke="none", rx=16, lift=0)
-    b += eyebrow(sx + 18, sy + 26, "trust score · rubric v1.1", color=MUTED)
-    b += text(sx + 18, sy + 74, "0.865", size=44, family=SERIF, weight=700, fill=TEAL_D)
+    b += eyebrow(sx + 18, sy + 26, "trust score · rubric v1.3", color=MUTED)
+    b += text(sx + 18, sy + 74, "0.880", size=44, family=SERIF, weight=700, fill=TEAL_D)
     b += rect(sx + 18, sy + 90, 220, 10, fill="#fff", stroke="none", rx=5)
-    b += rect(sx + 18, sy + 90, 220 * 0.865, 10, fill="url(#gt)", stroke="none", rx=5)
+    b += rect(sx + 18, sy + 90, 220 * 0.880, 10, fill="url(#gt)", stroke="none", rx=5)
     b += line(sx + 18 + 220 * 0.6, sy + 84, sx + 18 + 220 * 0.6, sy + 106, color=ROSE, sw=2)
     b += text(sx + 18 + 220 * 0.6, sy + 120, "L2 floor 0.60", size=10.5, fill=ROSE, anchor="middle", weight=600)
-    for i, (k, v) in enumerate([("P precision", "10 / 11"), ("B breadth", "3 pinned → 1.0"), ("S seasoning", "138 d, n=11 → 1.0"), ("C calibration", "1 over-claim → 0.82"), ("R recency", "1 rejection, 83 d → 0.97")]):
+    for i, (k, v) in enumerate([("P precision", "10 / 11"), ("B breadth", "3 pinned → 1.0"), ("S seasoning", "138 d, n=11 → 1.0"), ("C calibration", "1 over-claim → 0.82"), ("R recency", "1 rejection, 83 d → 0.99")]):
         b += text(sx + 18, sy + 150 + i * 20, k, size=11.5, fill=MUTED)
         b += text(sx + 238, sy + 150 + i * 20, v, size=11, weight=600, anchor="end", family=MONO)
     b += line(sx + 18, sy + 258, sx + 238, sy + 258, color="#D5D0C8", sw=1)
@@ -743,12 +744,12 @@ CHECKS = {
                  ("E4", 1, "structural", "MBOM complete; weights digest or unmeasured", "itself"),
                  ("E5", 1, "structural", "root over the leaves; leaf 0 measures; verify leaf agrees", "itself (finder wrote both)"),
                  ("E6", 1, "structural", "executor code; exit 1; classifier flag; patch flags", "itself"),
-                 ("E7", 2, "external", "re-executed at the subject revision, matched, own classifier, touched subject", "receiver's execution / verified receipt"),
-                 ("E8", 2, "external", "patch: receiver's review, distinct family, source-only scope", "receiver's execution / verified receipt")],
+                 ("E7", 2, "external", "re-executed at the subject revision, matched, own classifier, touched subject, control run passed", "receiver's execution / verified receipt"),
+                 ("E8", 2, "external", "patch: receiver's reviewers, named, of families the MBOM does not declare; source-only scope", "receiver's execution; patcher family is finder-declared")],
     "identity": [("I1", 1, "external", "finder key valid at t_eval, not revoked; operator; basis", "pinned key, window, revoke entries"),
                  ("I2", 2, "external", "channel.intake is this platform; intakeKey is its pinned key", "pinned platform key"),
                  ("I3", 2, "external", "receipt under the platform: key intakeKey names; digest; channel; time chain; anchor form per policy", "pinned platform + log keys"),
-                 ("I4", 2, "external", "ledger supplied; canonical; root; prefix extends what was shown; own entries included; finder chain + track; floors at t_eval", "pinned countersigners + last root"),
+                 ("I4", 2, "external", "ledger supplied; root; extends what was shown; own entries and log commitments included; finder chain, track; floors", "pinned countersigners + last root + outcome log"),
                  ("I5", 3, "external", "enclave co-signature under the quote-bound key", "the verified quote")],
     "environment": [("N1", 1, "structural", "every model declares a serving mode", "itself"),
                     ("N2", 2, "external", "measured harness = expectation; sandbox digest; attestations", "expectation (copyable)"),
@@ -887,10 +888,10 @@ def fig_evidence() -> None:
                                          ("fails by assertion", "classifier: at least one collected test failed by assertion; no collection, import, fixture or timeout error"),
                                          ("at the subject revision", "reproduction.revision equals subject[1]; the verify leaf in the transcript agrees"),
                                          ("bound and signed", "test digest, command (or its digest), output digest, start and end; finder signature under a pinned key")]),
-            (2, "the receiver's execution", [("re-executed", "the platform checks out the subject commit in its own isolated sandbox and runs the same command"),
-                                            ("its own classifier", "the platform's rule over the runner's structured result; the finder's flag is never copied"),
-                                            ("touched the subject", "the test imported or covered the package the platform's own repo config names, not a string the finder wrote"),
-                                            ("signed into a receipt", "status, revision, classifier result, coverage, isolation class; a third party verifies the receipt before trusting any of it")])]):
+            (2, "the receiver's execution", [("re-executed", "the same command at the subject commit, in the platform's own isolated sandbox or on a named testbed or emulator"),
+                                            ("its own classifier and coverage", "its rule over the runner's structured result, and the test loaded the package the platform's own repo config names"),
+                                            ("a control run passes", "the unchanged test passes at a reference revision or with a candidate fix applied, so its verdict depends on the subject"),
+                                            ("signed into a receipt", "status, revision, classifier, coverage, control, isolation class; a third party verifies the receipt before trusting it")])]):
         x = 44 + i * 500
         b += card(x, 128, 476, 300, fill=f"url(#glvl{lvl})", stroke=LEVEL[lvl], sw=2, rx=18)
         b += level_tag(x + 20, 146, lvl, size=13)
@@ -905,11 +906,11 @@ def fig_evidence() -> None:
     sy = 452
     b += rect(44, sy, 952, 92, fill="#FFE3E4", stroke="none", rx=14)
     b += eyebrow(64, sy + 24, "what it does not prove", color=ROSE)
-    b += lines(64, sy + 46, ["A finder can write a test that fails on demand, and `import subject; assert False` clears both the classifier and the coverage check. The classifier",
-                             "filters honest non-security failures; it is not sound against a hostile test, which can forge the runner's own report. The semantic judgement",
-                             "(is this exploitable, is it the bug the report describes) is the receiver's, and a level is an input to triage ordering, never to review depth."],
+    b += lines(64, sy + 46, ["`import subject; assert False` clears the classifier and the coverage check, and has no passing control: the control is what rejects a test that fails",
+                             "on demand. It does not reject a test that discriminates and asserts the wrong thing, or a contrived \"fix\" written to make a contrived test pass. The",
+                             "semantic judgement (is this exploitable, is it the bug the report describes) is the receiver's; a level orders triage and never sets review depth."],
                size=11, fill=INK_SOFT, lh=14.5)
-    b += footnote(W, H, "Differential reproduction (fails at the subject revision, passes at a reference) is the check that would speak to validity; v1.0 specifies it as optional.")
+    b += footnote(W, H, "The control is the differential form the Patch track already requires (fails at the subject revision, passes with the fix), run by the receiver on the Finding track as well.")
     write("fig-evidence", svg(W, H, b, title="Evidence at L1 and L2", label="Two columns comparing the finder's own executed test at L1 with the receiver's re-execution at L2, over a strip listing what neither proves"))
 
 
@@ -944,7 +945,7 @@ def fig_attacks() -> None:
     ]
     rh = 36
     H = 150 + len(rows) * rh + 60
-    b = header(W, "Attacks the reviews demonstrated, and what closes them", "Every row was a probe that made a verifier, the rubric or the platform do something it should not have. Each is now a failing test.")
+    b = header(W, "Attacks the reviews demonstrated, and what closes them", "Every row was a probe that made a verifier, the rubric or the platform do something it should not have. Each is now a regression test.")
     y = 140
     b += text(60, y, "found", size=10.5, fill=MUTED, weight=700, ls="1.2")
     b += text(140, y, "ATTACK", size=10.5, fill=MUTED, weight=700, ls="1.2")

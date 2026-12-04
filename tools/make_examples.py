@@ -16,7 +16,7 @@ from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 sys.path.insert(0, str(Path(__file__).parent))
-from vsla_verify import (add_signature, anchor_body, canonical, ledger_root, make_inclusion_anchor, make_ledger_entry, make_receipt,  # noqa: E402
+from vsla_verify import (add_signature, canonical_payload, make_outcome_log, outcome_commitment, anchor_body, canonical, ledger_root, make_inclusion_anchor, make_ledger_entry, make_receipt,  # noqa: E402
                          make_weights_attestation, merkle_root, public_hex, quote_body, report_digest, sha256_hex, sign_envelope, statement,
                          transcript_leaves, trust_score, verified_ledger, Keyring)
 
@@ -54,19 +54,23 @@ def main(out: Path = DEFAULT_OUT) -> None:
                {"name": "git+https://github.com/example/vulnpkg", "digest": {"gitCommit": commit, "sha256": sha256_hex(b"tree")}}]
     leaves = [
         {"seq": 0, "kind": "measure", "harness": harness["digest"], "sandbox": sandbox_digest},
-        {"seq": 1, "kind": "turn", "role": "hunter", "model": "qwen3.8:27b", "system": d("sys-hunter"), "user": d("user-hunter"), "output": d("out-hunter")},
-        {"seq": 2, "kind": "tool", "role": "reproducer", "name": "read", "input": d("vulnpkg/files.py"), "output": d("files.py body")},
-        {"seq": 3, "kind": "tool", "role": "reproducer", "name": "write", "input": d("tests/test_qud_cwe22.py"), "output": d("ok")},
-        {"seq": 4, "kind": "tool", "role": "reproducer", "name": "run", "input": d(command), "output": d("1 failed"), "exit": 1},
-        {"seq": 5, "kind": "turn", "role": "reproducer", "model": "claude-opus-5-5", "system": d("sys-repro"), "user": d("user-repro"), "output": d("out-repro")},
-        {"seq": 6, "kind": "verify", "what": "reproduction", "command": command, "exit": 1, "securityFailure": True, "output": output},
+        {"seq": 1, "kind": "load", "components": [{"kind": "mcp-server", "name": "qudisclose-intake", "version": "0.2.0"}, {"kind": "skill", "name": "reproduce-python", "digest": d("skill: reproduce-python")}]},
+        {"seq": 2, "kind": "turn", "role": "hunter", "model": "qwen3.8:27b", "system": d("sys-hunter"), "user": d("user-hunter"), "output": d("out-hunter")},
+        {"seq": 3, "kind": "tool", "role": "reproducer", "name": "read", "input": d("vulnpkg/files.py"), "output": d("files.py body")},
+        {"seq": 4, "kind": "tool", "role": "reproducer", "name": "write", "input": d("tests/test_qud_cwe22.py"), "output": d("ok")},
+        {"seq": 5, "kind": "tool", "role": "reproducer", "name": "run", "input": d(command), "output": d("1 failed"), "exit": 1},
+        {"seq": 6, "kind": "turn", "role": "reproducer", "model": "claude-opus-5-5", "system": d("sys-repro"), "user": d("user-repro"), "output": d("out-repro")},
+        {"seq": 7, "kind": "verify", "what": "reproduction", "command": command, "exit": 1, "securityFailure": True, "output": output},
     ]
     qwen_digest = d("qwen3.8-27b-q8-weights")
     qwen_att = make_weights_attestation({"model": "qwen3.8:27b", "weights": qwen_digest, "quantization": "q8", "issuedAt": iso(T0 - timedelta(days=40))}, "provider:qwen", prov)
     mbom = {"models": [
         {"role": "hunter", "provider": "qwen", "name": "qwen3.8:27b", "family": "qwen", "serving": "self-hosted", "weights": {"digest": qwen_digest, "quantization": "q8", "attestation": qwen_att}},
         {"role": "reproducer", "provider": "anthropic", "name": "claude-opus-5-5", "family": "claude", "serving": "api"}],
-        "tools": [{"name": "pytest", "digest": d("pytest-8")}]}
+        "tools": [{"name": "pytest", "digest": d("pytest-8")}],
+        # the agent bill of materials (VSLA-F-21): what the harness loaded besides models, each load a transcript leaf
+        "components": [{"kind": "mcp-server", "name": "qudisclose-intake", "version": "0.2.0", "source": "https://cvd.example.org/mcp", "loadedAtLeaf": 1},
+                       {"kind": "skill", "name": "reproduce-python", "digest": d("skill: reproduce-python"), "loadedAtLeaf": 1}]}
     repro = {"test": {"path": "tests/test_qud_cwe22.py", "digest": d("test body")}, "command": command,
              "expectedExit": 1, "observedExit": 1, "securityFailure": True, "revision": commit, "executor": "code",
              "sandbox": sandbox, "outputDigest": output, "startedAt": iso(T0 + timedelta(minutes=2)), "finishedAt": iso(T0 + timedelta(minutes=3))}
@@ -118,8 +122,9 @@ def main(out: Path = DEFAULT_OUT) -> None:
     reexec_patch = {**reexec, "applied": True, "reproductionPasses": True, "suitePasses": True, "scope": "source-only",
                     "review": {"approved": True, "distinctFamily": True, "verdictDigest": d("approved"),
                                # the MBOM declares qwen and claude, and claude is API-served: two reviewers, neither of those
-                               "reviewers": [{"family": "llama", "approved": True, "verdictDigest": d("approved: llama")},
-                                             {"family": "mistral", "approved": True, "verdictDigest": d("approved: mistral")}]}}
+                               "inputs": ["diff", "source", "structured-result", "report-as-untrusted"],
+                               "reviewers": [{"family": "llama", "provider": "meta", "model": "llama-3.3-70b-instruct", "version": "3.3", "approved": True, "verdictDigest": d("approved: llama")},
+                                             {"family": "mistral", "provider": "mistralai", "model": "mistral-large", "version": "24.11", "approved": True, "verdictDigest": d("approved: mistral")}]}}
     reexec = {**reexec, "control": control}
 
     def finish(pred: dict, name: str, *, subj: list | None = None, receipt_reexec: dict | None = None, enclave_sign: bool = False) -> dict:
@@ -184,6 +189,9 @@ def main(out: Path = DEFAULT_OUT) -> None:
     (out / "leaves.json").write_text(json.dumps(leaves, indent=2))
     (out / "ledger.json").write_text(json.dumps(ledger_f, indent=2))
     (out / "ledger-patch.json").write_text(json.dumps(ledger_p, indent=2))
+    # the outcome log (VSLA-P-18): a commitment per countersigned outcome on both tracks, digests only, under one checkpoint
+    commitments = [{**outcome_commitment(e), "integratedTime": canonical_payload(e)["at"]} for e in [*ledger_f, *ledger_p]]
+    (out / "outcome-log.json").write_text(json.dumps(make_outcome_log(commitments, log=LOG, key=log, integrated_time=iso(T0)), indent=2))
     (out / "reexecution.json").write_text(json.dumps(reexec, indent=2))
     (out / "reexecution-patch.json").write_text(json.dumps(reexec_patch, indent=2))
     (out / "README.md").write_text(

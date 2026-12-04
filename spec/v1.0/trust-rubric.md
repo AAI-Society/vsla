@@ -1,4 +1,4 @@
-# Trust rubric (v1.2)
+# Trust rubric (v1.3)
 
 A level is a floor; the **score** is a number within a level that lets a platform rank, route and rate-limit
 finders, and that sets the L2 floor. The rubric is deliberately simple so that two platforms compute the same
@@ -18,7 +18,7 @@ the evaluation instant `t_eval` ([VSLA-V-7](requirements.md)):
 | `n` | counted entries in the window: outcomes `accepted` (not `vouched`), `rejected`, `false-positive`, and the disqualifying outcomes. **Neutral** outcomes (`duplicate`, `withdrawn`, `reproduced-unresolved`) are excluded from the window entirely, so they can neither pump nor sink the score |
 | `a` | outcomes `accepted` (a `vouched` entry is not an outcome and is in neither `n` nor `a`) |
 | `r_i` | the age in days of each `rejected` or `false-positive` entry |
-| `x` | outcomes `non-authoritative-release`, `retracted`, `ledger-fork` (disqualifying), counted while in the window **or** within 365 days of `t_eval` by countersigned `at`, so later volume cannot push one out of the window |
+| `x` | outcomes `non-authoritative-release`, `retracted`, `ledger-fork` (disqualifying), counted over **every** verified entry on the finder's successor chain, not only the window: neither later volume nor time removes one |
 | `m` | distinct pinned countersigners, counted per operator, including maintainers who vouched: the name part of the keyid (`platform:acme.example` and `maintainer:acme.example` are one countersigner) |
 | `o` | over-claims: entries where `claimed > verified` |
 | `age` | days since the oldest counted entry in the window |
@@ -30,7 +30,7 @@ precision   P = a / n
 breadth     B = min(1, m / 3)
 seasoning   S = min(1, age / 90) · min(1, n / 10)
 calibration C = max(0, 1 - 2·o / n)
-recency     R = 1 - 0.5 · min(1, Σ_i exp(-r_i / 30) / max(1, n / 10))
+recency     R = exp(-α · Σ_i exp(-r_i / 30) / max(1, n / 10)),   α = 1/4
 
 score = 0 if x > 0 or o / n ≥ 1/2, else  P · (0.5 + 0.2·B + 0.2·S + 0.1·C) · R
 ```
@@ -47,10 +47,30 @@ whatever the history, so a single negative entry from any pinned platform droppe
 entries costs what it did. And a vouch counts toward `m` only: it counted toward `n` but not `a`, so a maintainer
 vouching for a finder *lowered* its precision.
 
+What changed in v1.3 and why. **Recency is a smooth curve.** The capped form `1 - 0.5·min(1, ·)` had two edges: for a
+record of ten entries or fewer one same-day rejection already hit the cap, so one rejection and ten gave the same
+`R = 0.5`; and the cap made the first rejection cost as much as the penalty could ever cost. `R = exp(-α·Σ/max(1, n/10))`
+with `α = 1/4` never saturates and keeps v1.2's scaling by history size. For a record of up to ten entries one fresh
+rejection gives `R = 0.78`, two give `0.61`, three `0.47`, ten `0.08`; for a record of fifty, one gives `0.95` and
+ten give `0.61`. A strong short record survives one fresh rejection and not three; a borderline one (0.70) does not
+survive one. Losing L2 on a single rejection is therefore a property of a thin or borderline record, by design, and
+no longer of every record. **Disqualification is permanent for the key chain.** v1.2's 365-day lookback let a
+`retracted` patch age out on the same key, which is the key the finder kept *because* it carries the good history.
+A disqualifying outcome now holds for as long as that successor chain is presented. A finder that wants a fresh
+start rotates to a key with no `successor` entry, which costs exactly what being new costs, and VSLA-P-17's
+per-operator record covers that path. "Retroactive" in VSLA-P-15 then means what it says, and the lookback constant
+is gone.
+
+The constants are defaults, not measurements: the weights `0.5/0.2/0.2/0.1`, the 90 days, `m/3`, `n/10`, the 30-day
+decay and `α` were chosen so that each demonstrated attack fails, and none has been fitted to data. With every gate
+at its minimum and no rejection the score is about 0.77, so the 0.60 floor mostly decides through `R`. The pilots
+publish the rubric inputs in aggregate so that the constants can be fitted. `rejected` and `false-positive` weigh
+the same; a countersigner SHOULD NOT write `rejected` for a real issue a maintainer declines to fix (VSLA-P-13).
+
 The shipped example ledger ([`schema/examples/ledger.json`](../../schema/examples/ledger.json)): 13 entries, of
 which 2 duplicates are excluded, leaving `n = 11`; 10 accepted; 1 rejection 83 days ago; 3 pinned
-countersigners; 138 days of history; 1 over-claim. `P = 0.909`, `B = 1`, `S = 1`, `C = 0.818`, `R = 1 - 0.5 · e^(-83/30) / 1.1 = 0.971`:
-`0.909 · (0.5 + 0.2 + 0.2 + 0.082) · 0.971 = 0.867`. The reference verifier and the examples agree on this
+countersigners; 138 days of history; 1 over-claim. `P = 0.909`, `B = 1`, `S = 1`, `C = 0.818`, `R = exp(-0.25 · e^(-83/30) / 1.1) = 0.986`:
+`0.909 · (0.5 + 0.2 + 0.2 + 0.082) · 0.986 = 0.880`. The reference verifier and the examples agree on this
 number to four places.
 
 ## Floors
@@ -94,9 +114,11 @@ countersigners the reader has pinned, and a reader who pins none should read it 
 | Presenting another finder's published ledger | entries name the finder key; a verifier drops the rest |
 | Spending Finding history on the Patch track | ledgers are per track; a verifier drops entries for another track |
 | Ordering a long history so rejections fall out of the window | the window is by countersigned `at`, which the finder cannot choose |
-| Omitting a platform's negative entry on the next submission | the platform checks that every entry it countersigned is included, so the omission is a `ledger-fork` there |
+| Omitting a platform's negative entry on the next submission | the platform checks that every entry it countersigned is included, so the omission is a `ledger-fork` there; at any *other* platform it is caught only with outcome commitments (VSLA-P-18, V-8) |
 | Rotating to a fresh key to shed history | a `successor` entry carries the history forward; a fresh key without one starts at zero, which is also where a disqualified key sits, so a platform tracks disqualifying outcomes per **operator** and treats a new key from a recently disqualified operator as known-bad rather than unknown (VSLA-P-17) |
-| Burying a disqualifying outcome under 50 later entries | disqualifying outcomes are read over a 365-day lookback by `at` as well as the window |
+| Burying a disqualifying outcome under 50 later entries, or waiting it out | disqualifying outcomes are read over every verified entry on the key chain and never age out; the only way to shed one is to shed the key and its history with it |
+| A flood of same-day rejections scoring like one | recency does not saturate: every further rejection lowers `R` |
+| Presenting a trimmed ledger to a platform that has never seen the finder | outcome commitments (VSLA-P-18): a verifier that pins an outcome log requires an opening for every commitment under the finder's key chain, whoever countersigned it |
 | Verifying at a convenient time so a rejection has decayed | every age is measured from `t_eval`, which the anchor fixes |
 | Farming `duplicate` against public cases | duplicates are neutral and excluded |
 | Over-claiming L3 on every statement | disqualified at `o/n ≥ 1/2` |
