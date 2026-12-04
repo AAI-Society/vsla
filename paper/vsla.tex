@@ -30,7 +30,7 @@
 \newcommand{\lvl}[1]{\textbf{L#1}}
 
 \title{\vsla: Supply-chain Levels for\\Machine-to-Machine Vulnerability Disclosure}
-\author{Jim Schwoebel\\Quome, Inc.\ and Advanced AI Society\\\texttt{jim@quome.com}\and Kyle Quest\\Autonomous Plane Inc.\and Jaafer Rahmani\and Anh Nguyen The\and Martin Frasch\and Phil Bradford\and Angel Saad Gomez\and Joel Hillier\and Tim Bansemer\and Ken Huang}
+\author{Jim Schwoebel\\Quome, Inc.\ and Advanced AI Society\\\texttt{jim@quome.com}\and Kyle Quest\\Autonomous Plane Inc.\and Ingrida Semenec\\Quome, Inc.\and Jaafer Rahmani\and Anh Nguyen The\and Martin Frasch\and Phil Bradford\and Angel Saad Gomez\and Joel Hillier\and Tim Bansemer\and Ken Huang}
 \date{December 4, 2026 \quad\textit{draft v1.0, revision 5}}
 
 % ------------------------------------------------------------------ cover page
@@ -81,7 +81,7 @@
 \vspace*{4.6cm}
 
 {\small\noindent\raggedright
-\textbf{Jim Schwoebel}\textsuperscript{1,2} \quad \textbf{Kyle Quest}\textsuperscript{3} \quad \textbf{Jaafer Rahmani} \quad \textbf{Anh Nguyen The} \quad \textbf{Martin~Frasch} \quad \textbf{Phil~Bradford} \quad \textbf{Angel~Saad~Gomez} \quad \textbf{Joel~Hillier} \quad \textbf{Tim~Bansemer} \quad \textbf{Ken~Huang}
+\textbf{Jim Schwoebel}\textsuperscript{1,2} \quad \textbf{Kyle Quest}\textsuperscript{3} \quad \textbf{Ingrida~Semenec}\textsuperscript{1} \quad \textbf{Jaafer Rahmani} \quad \textbf{Anh Nguyen The} \quad \textbf{Martin~Frasch} \quad \textbf{Phil~Bradford} \quad \textbf{Angel~Saad~Gomez} \quad \textbf{Joel~Hillier} \quad \textbf{Tim~Bansemer} \quad \textbf{Ken~Huang}
 \par
 
 \smallskip\noindent
@@ -1122,7 +1122,7 @@ records it. The specification, schema, signed examples, reference verifier and f
 The pilots will tell us whether the word is worth anything to the people who merge the patches.
 
 \section*{Competing interests}
-Jim Schwoebel is affiliated with Quome, Inc., which develops qudisclose, the only implementation of \vsla{} described
+Jim Schwoebel and Ingrida Semenec are affiliated with Quome, Inc., which develops qudisclose, the only implementation of \vsla{} described
 here, and runs the hunter and patch agents the paper uses as its examples. Kyle Quest is affiliated with Autonomous Plane Inc. The reference verifier, the signed examples
 and qudisclose were written by the same team, so the byte compatibility reported in Section~\ref{sec:impl} shows that
 they are consistent with each other, not that two independent readings of the specification agree. We would welcome an
@@ -1137,8 +1137,8 @@ authoritative channels, and the suggestion of a partner-hosted pilot with a proj
 machine-generated patches; and Manish Bhatt, who made that connection. Jim Schwoebel also thanks his research
 collaborators on prompt-injection and healthcare security benchmarks over the past two years. Jaafer Rahmani, Anh Nguyen The and Ken Huang joined
 as authors after reviewing the public draft: their comments changed the trust rubric, the reviewer rules, the bill of
-materials, the threat mapping and the pilot design. Ingrida (\texttt{@ingridaquome}) and Rome Thorstenson contributed the pull requests and
-issues that closed the control-run, identity-reset, reviewer-diversity and split-view gaps. Hart Montgomery and Erkan
+materials, the threat mapping and the pilot design. Ingrida Semenec wrote the pull requests that closed the control-run, identity-reset and reviewer-diversity gaps,
+and Rome Thorstenson contributed the pull request and issues on the split view and on pillar reporting. These closed gaps that earlier drafts had left open. Hart Montgomery and Erkan
 Tairi are co-authors of the companion paper, whose formalization found requirements this design had left implicit.
 Errors and opinions are the authors'.
 
