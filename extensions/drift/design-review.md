@@ -155,8 +155,9 @@ answer was reached.
 
 **R17. Cost and load of capture by default.** Every deployment, every model adoption, every context-pack change
 triggers a capture through the production path. Phase 0 of the experiment (six packs) is about 199,000 calls and
-5,600 USD before contingency. *Open:* an institution with dozens of applications needs a budget rule (risk tier sets
-probe count and k) that the profile only sketches.
+5,600 USD before contingency. *Change:* design.md now prices upkeep per application per year (about 1,200 to 2,600 USD at list,
+mostly refresh). *Open:* an institution with dozens of applications needs a budget rule (risk tier sets probe count, k
+and refresh rate) that the profile only sketches.
 
 **R18. Judge models drift too.** A judge is a model behind an API and can be retired mid-study. *Change:* programmatic
 graders first; the judge is pinned in the bill of materials, is of a different family from the subject (VSLA's

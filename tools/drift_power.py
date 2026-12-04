@@ -110,6 +110,24 @@ def main() -> None:
           f"agentic pack does not: {batched:,.0f} USD, or {batched * 1.3:,.0f} with the same contingency.")
     print(f"If the token averages are twice the guess: {2 * total:,.0f} USD at list, {2 * total * 1.3:,.0f} with contingency.")
 
+    print("\n## Upkeep per application per year (design.md, 'What it costs to keep')\n")
+    per_call = call_cost("claude-opus-5-5", tin, tout)        # the model a deployment is on today; no tokenizer inflation
+    capture = sentinel * k_sentinel + coverage * k_coverage     # one full capture of one single-turn context pack
+    refresh = sentinel * k_sentinel                             # one refresh: the sentinel tier at its baseline k
+    rebaselines, upgrades = 6, 2                                # context-pack changes and model upgrades per year (assumed)
+    print("| item | calls | USD at list |")
+    print("|---|---|---|")
+    items = [("baseline on adoption, once", capture), (f"re-baseline on {rebaselines} context-pack changes", rebaselines * capture),
+             (f"scan at {upgrades} model upgrades, with 20% top-up", int(upgrades * capture * 1.2))]
+    fixed = sum(c for _, c in items)
+    for name, calls in items:
+        print(f"| {name} | {calls:,} | {calls * per_call:,.0f} |")
+    for label, n in (("weekly", 52), ("monthly", 12)):
+        print(f"| refresh, {label} | {n * refresh:,} | {n * refresh * per_call:,.0f} |")
+    for label, n in (("weekly", 52), ("monthly", 12)):
+        tot = (fixed + n * refresh) * per_call
+        print(f"| **total with {label} refresh** | **{fixed + n * refresh:,}** | **{tot:,.0f}** (batched: {tot / 2:,.0f}; twenty applications: {20 * tot:,.0f}) |")
+
 
 if __name__ == "__main__":
     main()

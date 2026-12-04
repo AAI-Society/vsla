@@ -205,6 +205,44 @@ accepted and may reason before every answer. The comparison is therefore made on
 p-values are near the threshold. Those extra samples serve discovery and clustering. The suite bound is computed from
 the uniform first pass only, because an estimate over adaptively chosen points is biased unless it is reweighted.
 
+## What it costs to keep
+
+A baseline is cheap. Keeping it meaningful is where the cost is, and most of that cost is refresh. The figures are
+for one single-turn application with the two-tier probe set (100 sentinel probes at k = 20, 300 coverage probes at
+k = 8), on `claude-opus-5-5` at list price, assuming 1,500 input and 600 output tokens per call, six context-pack
+changes and two model upgrades a year. All of them come from `python tools/drift_power.py`, and the token averages
+and the yearly counts are assumptions, not measurements.
+
+| Item | Calls per year | USD per year at list |
+|---|---|---|
+| Baseline on adoption, once | 4,400 | 79 |
+| Re-baseline on 6 context-pack changes | 26,400 | 475 |
+| Scan at 2 model upgrades, with 20% top-up | 10,560 | 190 |
+| Refresh, weekly | 104,000 | 1,872 |
+| Refresh, monthly | 24,000 | 432 |
+| **Total with weekly refresh** | **145,360** | **2,616** |
+| **Total with monthly refresh** | **65,360** | **1,176** |
+
+Through the provider's batch interface at its listed 50% discount, the totals are 1,308 and 588 USD. For an
+institution with twenty such applications they are about 52,000 and 24,000 USD a year at list. An agentic
+application costs several times more per call and cannot be batched turn by turn.
+
+What the table says about the design:
+
+- **The one-time capture is the smallest line and the only one that cannot be bought later.** Skipping it saves
+  79 USD and forfeits every later comparison with that model.
+- **Refresh frequency is the budget decision.** It is 72% of the weekly total. A refresh rate should follow the risk
+  tier, and the profile does not yet say how.
+- **Prompt churn costs more than model upgrades.** Six prompt changes cost two and a half times what two upgrades
+  do, because each one is a new deployment that needs its own baseline.
+- **Cost is linear in probes times samples.** Halving k halves the bill and, by the power table, removes the
+  ability to see anything short of an outright flip. That trade is the reason for two tiers.
+
+API spend is not the main cost. Building one context pack with graders that a clinical owner will sign is an
+estimated 20 to 40 hours of work, and keeping it current an estimated 2 to 4 hours a month; these are estimates
+with no data behind them. The experiment that would test the profile once, on six synthetic applications, is
+priced in the [protocol](experiment-protocol.md#9-budget) at about 5,600 USD of API calls and 200 to 276 hours.
+
 ## Threats
 
 VSLA's three words are used as in `spec/v1.0/threats.md`.

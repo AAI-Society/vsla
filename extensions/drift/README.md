@@ -15,7 +15,7 @@ that baseline must contain to be useful later.
 
 | Document | What it is |
 |---|---|
-| [design.md](design.md) | The profile: terms, lifecycle, statements, checks D1 to D7, comparison rules, threats |
+| [design.md](design.md) | The profile: terms, lifecycle, statements, checks D1 to D7, comparison rules, what it costs to keep, threats |
 | [design-review.md](design-review.md) | The review that produced the design: 25 findings, what changed for each, what is still open |
 | [experiment-protocol.md](experiment-protocol.md) | A protocol to test the profile on a real upgrade before the older model is retired, with hypotheses, arms, sample sizes, budget, dates and a launch checklist |
 
