@@ -22,6 +22,7 @@
 <p align="center">
   <a href="paper/vsla.pdf">Paper (PDF)</a> ·
   <a href="paper/vsla.docx">Paper (Word, for comments)</a> ·
+  <a href="https://docs.google.com/document/d/1rXMhJPS1SQtazgR_-1UMWoz8-KeJDoyQ/edit?usp=sharing&rtpof=true&sd=true">Working draft (Google Doc, comment here)</a> ·
   <a href="spec/v1.0/README.md">Specification</a> ·
   <a href="spec/v1.0/levels.md">Levels</a> ·
   <a href="spec/v1.0/threats.md">Threats</a> ·
@@ -30,6 +31,10 @@
   <a href="spec/v1.0/trust-rubric.md">Trust rubric</a> ·
   <a href="schema/examples">Signed examples</a>
 </p>
+
+> **Contributing to the paper.** The draft is open for comments in this [Google Doc](https://docs.google.com/document/d/1rXMhJPS1SQtazgR_-1UMWoz8-KeJDoyQ/edit?usp=sharing&rtpof=true&sd=true). Comment there on the
+> text; open an issue or pull request here for the specification, schema or verifier. Comments are folded into
+> `paper/vsla.tex` with each revision.
 
 ---
 
