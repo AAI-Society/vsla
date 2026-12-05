@@ -78,7 +78,12 @@ NON_SOURCE_PATTERNS = (r"(^|/)\.github/", r"(^|/)\.gitlab-ci", r"(^|/)Makefile$"
                        r"(^|/)go\.(mod|sum)$", r"(^|/)requirements[^/]*\.txt$", r"(^|/)Dockerfile", r"(^|/)tests?/fixtures?/",
                        r"(^|/)testdata/", r"\.(bin|so|dll|dylib|exe|jar|wasm|gz|xz|zip|tar|7z|png|jpg|pdf|pth)$", r"(^|/)scripts?/release",
                        r"(^|/)\.pre-commit", r"(^|/)tox\.ini$", r"(^|/)noxfile\.py$", r"(^|/)conftest\.py$", r"(^|/)MANIFEST\.in$",
-                       r"(^|/)\.gitmodules$", r"(^|/)\.gitattributes$", r"(^|/)sitecustomize\.py$", r"(^|/)usercustomize\.py$")
+                       r"(^|/)\.gitmodules$", r"(^|/)\.gitattributes$", r"(^|/)sitecustomize\.py$", r"(^|/)usercustomize\.py$",
+                       r"(^|/)build\.rs$", r"(^|/)(build|settings)\.gradle(\.kts)?$", r"(^|/)(vendor|third_party)/", r"(^|/)tests?/(files|data)/")
+# VSLA-F-18 is an allowlist: a path is source only if it has one of these extensions and matches no pattern above.
+SOURCE_EXTENSIONS = {"c", "h", "cc", "cpp", "cxx", "hh", "hpp", "hxx", "m", "mm", "s", "asm", "rs", "go", "py", "pyi", "pyx",
+                     "java", "kt", "scala", "swift", "cs", "js", "mjs", "cjs", "jsx", "ts", "tsx", "rb", "php", "pl", "pm",
+                     "lua", "dart", "zig", "ex", "exs", "erl", "hs", "ml", "mli", "clj", "sol", "vue", "svelte"}
 
 
 # ----------------------------------------------------------------------------- RFC 8785 canonical JSON
@@ -909,7 +914,9 @@ def _schema_ok(predicate: dict[str, Any]) -> tuple[bool, str]:
 
 
 def non_source_paths(paths: list[str]) -> list[str]:
-    return [p for p in paths if any(re.search(pat, p) for pat in NON_SOURCE_PATTERNS)]
+    """Every path not recognised as source (VSLA-F-18). Binary, rename and mode changes are the receiver's to add."""
+    return [p for p in paths if Path(p).suffix[1:].lower() not in SOURCE_EXTENSIONS
+            or any(re.search(pat, p) for pat in NON_SOURCE_PATTERNS)]
 
 
 def _models_with_weights(models: list[dict[str, Any]]) -> list[dict[str, Any]]:
