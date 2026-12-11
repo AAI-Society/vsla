@@ -59,3 +59,18 @@ entries countersigned by any other key contribute nothing to the score. See [tru
 
 **Profile.** The `published` or `embargoed` form of a statement; in the embargoed form the fields that would
 describe the bug (test path, command, files touched) are digests. See [provenance](provenance.md#profiles).
+
+**Family.** A kind of vulnerability whose subject, reproduction and fix have the same shape, so that two findings
+of one family can be verified by the same procedure. v1.0 defines one, `software` (a flaw in code at a revision,
+shown by a test), which is the default. See [families](families.md).
+
+**Description / description format.** The description is the document that says what the bug is; the statement
+carries its digests, never its body. A **description format** defines that document: its schema, an *identity
+digest* that names the finding and goes in `subject[0]`, and a *record digest* that names the exact description the
+finder signed against. The default format is `report`, the nine-field report; formats are listed in a registry. See
+[families](families.md#description-formats).
+
+**Prerequisite.** A fact about the environment without which a reproduction cannot show the flaw (a CPU feature, an
+architecture, a runtime setting), stated in `reproduction.requires` so that the platform can evaluate it against its
+own sandbox. A re-execution in a sandbox that does not satisfy one is `not-applicable`. See
+[provenance](provenance.md#prerequisites).

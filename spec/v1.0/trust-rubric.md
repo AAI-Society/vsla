@@ -9,7 +9,7 @@ defences are listed at the end, and the first version of this rubric was revised
 
 From the finder's [trust ledger](provenance.md#trust-ledger) for the statement's track, **after the verifier has
 dropped every outcome entry whose countersignature does not verify under a key it has pinned, every entry that names
-a key outside the finder's successor chain, and every entry for another track** ([VSLA-V-5](requirements.md)), over
+a key outside the finder's successor chain, and every entry for another track or another [family](families.md)** ([VSLA-V-5](requirements.md)), over
 a window of the last *W* counted entries **by countersigned `at`** (default `W = 50`), with every age measured from
 the evaluation instant `t_eval` ([VSLA-V-7](requirements.md)):
 

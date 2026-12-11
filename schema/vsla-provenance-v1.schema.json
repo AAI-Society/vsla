@@ -26,6 +26,19 @@
       "enum": ["published", "embargoed"],
       "default": "published"
     },
+    "description": {
+      "description": "optional (VSLA-F-22): the family of vulnerability the finding belongs to, the format that describes it, and the exact description the finder signed against. Absent means family `software`, format `report`: the nine-field report, with subject[0] computed as before. Digests only: the description travels beside the statement, as the report does, and is sealed to the platform in the embargoed profile",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["family", "format", "record"],
+      "properties": {
+        "family": { "enum": ["software"], "description": "a family this version defines (spec/v1.0/families.md, schema/description-formats.json); `software` is the only one, so any other name fails schema validation" },
+        "format": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "a description format registered for that family" },
+        "formatRevision": { "type": "string", "description": "the revision of the format the description was written against" },
+        "schema": { "$ref": "#/$defs/digestSet", "description": "digest of the format's schema at that revision" },
+        "record": { "$ref": "#/$defs/digestSet", "description": "digest of the exact description, by the format's record-digest rule. subject[0] is the format's identity digest, which does not change between the Finding statement and a later Patch statement" }
+      }
+    },
     "finder": {
       "type": "object",
       "additionalProperties": false,
@@ -157,6 +170,13 @@
           "required": ["revision"],
           "properties": { "revision": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" }, "method": { "enum": ["bisection", "blame", "manual"] } }
         },
+        "requires": {
+          "description": "optional (VSLA-F-23), published profile: prerequisites of the environment without which the reproduction cannot show the flaw (a CPU feature, an architecture, a runtime setting, a kernel version). Each is a fact the platform evaluates against its own sandbox; fact names are listed in schema/description-formats.json. A prerequisite never raises a level",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "object", "additionalProperties": false, "required": ["fact", "op", "value"], "properties": { "fact": { "type": "string" }, "op": { "enum": ["equals", "not-equals", "contains", "at-least", "at-most"] }, "value": {} } }
+        },
+        "requiresDigest": { "$ref": "#/$defs/digestSet", "description": "embargoed profile: sha256 over the canonical `requires` list, whose plaintext is sealed to the platform" },
         "outputDigest": { "$ref": "#/$defs/digestSet" },
         "startedAt": { "type": "string", "format": "date-time" },
         "finishedAt": { "type": "string", "format": "date-time" }
@@ -303,7 +323,8 @@
           "type": "object",
           "required": ["status"],
           "properties": {
-            "status": { "enum": ["matched", "mismatched", "environment-error", "timeout", "not-attempted"] },
+            "status": { "enum": ["matched", "mismatched", "environment-error", "timeout", "not-attempted", "not-applicable"], "description": "not-applicable (VSLA-F-23, P-6): the platform's sandbox does not satisfy a prerequisite the statement names, so the run could not have shown the flaw. It is not `matched` for E7 and is never grounds for a `false-positive`" },
+            "unmetRequirement": { "type": "string", "description": "status not-applicable: the fact the platform's sandbox does not satisfy" },
             "revision": { "type": "string" },
             "command": { "type": "string" },
             "commandDigest": { "$ref": "#/$defs/digestSet" },
@@ -325,6 +346,23 @@
                 "diffDigest": { "$ref": "#/$defs/digestSet", "description": "candidate-fix: the diff applied to the subject revision" },
                 "testUnchanged": { "type": "boolean", "description": "the control diff touches no file the test reads, and the test digest is the one re-executed" },
                 "passed": { "type": "boolean" }
+              }
+            },
+            "description": {
+              "description": "optional (VSLA-P-19): the platform's own checks of a structured description, made against its own checkout. None of them raises a level by itself",
+              "type": "object",
+              "required": ["record"],
+              "properties": {
+                "record": { "$ref": "#/$defs/digestSet", "description": "the description the platform checked" },
+                "staticChecks": {
+                  "description": "checks that need no execution: each named file has the stated blob id at the subject revision, each function exists, each line range lies inside its function",
+                  "type": "object",
+                  "required": ["confirmed", "refuted", "inconclusive"],
+                  "properties": { "confirmed": { "type": "integer", "minimum": 0 }, "refuted": { "type": "integer", "minimum": 0 }, "inconclusive": { "type": "integer", "minimum": 0 }, "resultsDigest": { "$ref": "#/$defs/digestSet" } }
+                },
+                "touchedLocation": { "type": "boolean", "description": "the re-executed test executed the vulnerable location the description names, counted only after the static checks confirmed the location and only inside the package the platform's own configuration names. Reported beside touchedSubject; it does not replace it" },
+                "touchesLocation": { "type": "boolean", "description": "Patch track: the diff changes a file the description names as a vulnerable location" },
+                "flowReview": { "type": "array", "description": "Patch track: the receiver's review verdict per flow the description states", "items": { "type": "object", "required": ["flow", "closed"], "properties": { "flow": { "type": "string" }, "closed": { "type": "boolean" }, "verdictDigest": { "$ref": "#/$defs/digestSet" } } } }
               }
             },
             "applied": { "type": "boolean" },
@@ -377,6 +415,7 @@
         "statement": { "$ref": "#/$defs/digestSet" },
         "platform": { "type": "string" },
         "track": { "enum": ["finding", "patch"] },
+        "family": { "enum": ["software"], "description": "the family of the statement the outcome is about; absent means `software`. A verifier counts only entries of the statement's family (VSLA-V-5)" },
         "outcome": { "enum": ["accepted", "duplicate", "rejected", "false-positive", "reproduced-unresolved", "withdrawn", "non-authoritative-release", "retracted", "ledger-fork"] },
         "reason": { "type": "string", "maxLength": 500, "description": "required on every negative or disqualifying outcome" },
         "claimed": { "type": "integer", "minimum": 0, "maximum": 3 },
