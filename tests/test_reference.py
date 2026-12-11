@@ -308,6 +308,10 @@ def test_non_source_paths():
     """VSLA-F-18."""
     assert v.non_source_paths(["src/a.py", ".github/workflows/ci.yml", "tests/fixtures/blob.bin", "pyproject.toml", "Makefile", ".gitmodules", "conftest.py", "vulnpkg/site.pth"]) == \
         [".github/workflows/ci.yml", "tests/fixtures/blob.bin", "pyproject.toml", "Makefile", ".gitmodules", "conftest.py", "vulnpkg/site.pth"]
+    unknown = ["tests/files/good-large_compressed.lzma", "m4/build-to-host.m4", "build.rs", "meson.build", "pom.xml", "yarn.lock",
+               "Jenkinsfile", ".circleci/config.yml", "debian/rules", "vendor/x/y.go", "scripts/gen.sh", "src/.env"]
+    assert v.non_source_paths(unknown) == unknown   # an allowlist: a file type it does not know is not source
+    assert v.non_source_paths(["src/crc64_fast.c", "pkg/server.go", "src/lib.rs", "lib/App.tsx", "tests/test_crc.py"]) == []
 
 
 # ----------------------------------------------------------------------------- identity: the receipt
