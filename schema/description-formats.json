@@ -1,0 +1,61 @@
+{
+  "registryVersion": "1",
+  "about": "Vulnerability families and description formats a VSLA statement can name in `predicate.description` (spec/v1.0/families.md). Changed by pull request under the specification's own governance. A name here is an identifier: a verifier never fetches anything on the strength of it.",
+  "entryCriteria": {
+    "family": [
+      "a definition in the specification that answers every question in spec/v1.0/families.md for the family",
+      "at least one registered description format"
+    ],
+    "format": [
+      "a public specification",
+      "a schema, with a digest per revision",
+      "an identity-digest rule and a record-digest rule, both over RFC 8785 canonical JSON",
+      "at least one implementation that computes both digests",
+      "test vectors: a description with its two digests"
+    ]
+  },
+  "families": [
+    {
+      "name": "software",
+      "definedIn": "spec/v1.0/families.md",
+      "summary": "A flaw in code that has a source revision, a location and an executable reproduction. Every v1.0 statement is of this family."
+    }
+  ],
+  "formats": [
+    {
+      "family": "software",
+      "name": "report",
+      "status": "registered",
+      "summary": "The nine-field report of v1.0. The default when a statement carries no `description`.",
+      "specification": "spec/v1.0/provenance.md#subject",
+      "identityDigest": "sha256 over the canonical JSON of the fields that describe the bug (title, description, repo, package, affected versions, proof of concept, CWE, CVSS vector, suggested fix)",
+      "recordDigest": "the same value as the identity digest",
+      "implementation": "tools/vsla_verify.py",
+      "testVectors": "schema/examples/report.json",
+      "revisions": [ { "revision": "1.0" } ]
+    },
+    {
+      "family": "software",
+      "name": "vulnspec",
+      "status": "proposed",
+      "summary": "VulnSpec: a machine-checkable description of a software vulnerability (component and affected versions, pinned vulnerable locations, flows from the component's own entrypoints, conditions, a reproduction as a pinned test with a control, a repair contract, and claims with the check for each).",
+      "specification": "TO BE SUPPLIED before this entry is `registered`: the public location of the VulnSpec specification (SEMANTICS.md) and schema",
+      "schemaId": "https://vulnspec.dev/schema/vulnspec/0.1/vulnspec.schema.json",
+      "identityDigest": "the stable-view digest, as the VulnSpec specification defines it: sha256 over the canonical record without the members that change while the flaw does not (patch status and details, fix commits, fixed versions and fix proposals, references, the modification date, claims, the verification policy, the schema stamp, the declared level of formality, the statement of how complete the version list is, and the optional downstream section)",
+      "recordDigest": "sha256 over the whole canonical record",
+      "implementation": "the VulnSpec reference toolchain (patchcheck.digest and patchcheck.record_digest; vsla.py checks the binding rules)",
+      "staticChecks": "defined: file blob ids, function presence, line ranges and call sites at a pinned revision (VSLA-P-19)",
+      "testVectors": "TO BE SUPPLIED with the specification",
+      "revisions": [ { "revision": "0.1.10", "schema": { "sha256": "e0fb15f0a8a81f5c61f4fe91ee17e4be32571fcdb9f278763264efed2b62ff47" } } ]
+    }
+  ],
+  "prerequisiteFacts": [
+    { "fact": "cpu.arch", "value": "string", "example": "x86_64" },
+    { "fact": "cpu.flags", "value": "list of strings; use `contains`", "example": "avx512vbmi" },
+    { "fact": "os.name", "value": "string", "example": "linux" },
+    { "fact": "os.kernel", "value": "version string; `at-least` and `at-most` compare dotted versions", "example": "6.8" },
+    { "fact": "runtime.name", "value": "string", "example": "openjdk" },
+    { "fact": "runtime.version", "value": "version string", "example": "17.0.21" },
+    { "fact": "runtime.setting:<name>", "value": "the value of a named setting of the runtime", "example": "runtime.setting:UseAVX" }
+  ]
+}

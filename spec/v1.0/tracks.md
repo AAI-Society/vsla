@@ -12,6 +12,11 @@ statement per track, both with the same `subject[0]` (the finding) so they can b
 their track, and a verifier scores each track's ledger separately: precision on findings buys no trust on
 patches.
 
+Both tracks, as written here, are those of the `software` [family](families.md): the subject is code at a revision,
+the reproduction is a test, and the patch is a diff. A statement of that family names it in `description` or, by
+default, not at all. A family defined later states its own reproduction, control and patch for each track; the
+scale, the pillars and the rule that each track is scored separately do not change.
+
 ## Finding track
 
 The claim: the codebase at the stated revision contains the stated vulnerability.

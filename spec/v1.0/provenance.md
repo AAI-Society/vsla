@@ -41,6 +41,12 @@ commit, plus a tree digest when the finder worked from something other than a gi
 `reproduction.revision` MUST equal the commit. In the embargoed profile `subject[1].name` is
 `repo:sha256:<digest of the URL>`; the published profile carries the URL.
 
+The report is the default [description format](families.md#description-formats). When the statement names another
+format in [`description`](#description), `subject[0]` is that format's **identity digest** instead: a digest the
+format defines, which names the finding and does not change between the Finding statement and a later Patch
+statement. These positions are the `software` [family](families.md)'s; a family's definition states what each
+position holds.
+
 A Patch-track statement uses the same `subject[0]` and adds the diff as `subject[2]`:
 
 ```json
@@ -55,11 +61,12 @@ A Patch-track statement uses the same `subject[0]` and adds the diff as `subject
 | `track` | L1 | `"finding"` or `"patch"` |
 | `claimedLevel` | L1 | integer 1 to 3; what the finder asserts |
 | `profile` | L1 | `published` (default) or `embargoed` |
+| `description` | optional | `family` (`software`), `format`, `formatRevision?`, `schema?: {sha256}`, `record: {sha256}`: the [family](families.md) of the finding, the format that describes it and the exact description signed against. Absent means `software` / `report` ([VSLA-F-22](requirements.md)) |
 | `finder` | L1 | `identity` (stable name), `publicKey` (`ed25519:<hex>`), `operator` (domain or org), `harness` `{name, version, digest}` |
 | `authorization` | L1 | `basis`: `ownership` \| `program` \| `engagement` \| `safe-harbour`; `ref`: the scope URL, engagement id or policy. Recorded, not enforced ([VSLA-F-19](requirements.md)) |
 | `mbom` | L1 | `models[]`: `{role, provider, name, family, version?, serving: api\|self-hosted\|tee, weights?: {digest \| unmeasured: true, quantization?, attestation?: <DSSE>}, scan?: {uri, digest}}`; `tools[]`: `{name, digest?}` |
 | `transcript` | L1 | `algorithm: "rfc6962-sha256"`, `root`, `leafCount`, `firstLeaf` (the `measure` leaf), `leaves?[]`, `sealedTo?` |
-| `reproduction` | L1 | `test: {path?, digest}`, `command` or `commandDigest`, `expectedExit`, `observedExit`, `securityFailure`, `revision`, `executor: "code"`, `sandbox: {backend, isolation: vm\|container\|process, digest?}`, `outputDigest`, `startedAt`, `finishedAt` |
+| `reproduction` | L1 | `test: {path?, digest}`, `command` or `commandDigest`, `expectedExit`, `observedExit`, `securityFailure`, `revision`, `executor: "code"`, `sandbox: {backend, isolation: vm\|container\|process, digest?}`, `requires?[]` or `requiresDigest?` ([prerequisites](#prerequisites)), `outputDigest`, `startedAt`, `finishedAt` |
 | `patch` | L1 (Patch track) | `diffDigest`, `filesTouched[]` or `filesTouchedDigest`, `scope: source-only\|mixed`, `applied`, `reproductionPasses`, `suitePasses`, `attempts`, `review?: {approved, reviewerRole, reviewerFamily?, verdictDigest}` (the finder's own review; informational) |
 | `injection` | L1 | `scannerFlags[]`, `modelFlagged` (bool) |
 | `channel` | L2 | `intake` (URL), `intakeKey`, `declaredIn` (`SECURITY.md`, `security.txt`, `registry`, `policy`): where the finder sent this statement. The platform's answer is the separate [receipt](#receipt-the-platform-countersignature) |
@@ -78,6 +85,8 @@ section as a failed check for that level ([VSLA-V-3](requirements.md)).
 | `reproduction.command` / `commandDigest` | `command` | `commandDigest` |
 | `patch.filesTouched` / `filesTouchedDigest` | `filesTouched` | `filesTouchedDigest` (sha256 over the canonical sorted list) |
 | `subject[1].name` | repository URL | MAY be `repo:sha256:<digest>` |
+| `reproduction.requires` / `requiresDigest` | `requires` | `requiresDigest` (sha256 over the canonical list) |
+| the description (report or record) | beside the statement | sealed to the platform; the statement carries its digests in both profiles |
 
 A finder sends the plaintext command and test to the platform sealed (`sealedTo`), and the platform's receipt
 echoes the `commandDigest` so a third party can later match the published form to the embargoed one. A
@@ -85,6 +94,48 @@ platform MUST NOT expose the sealed fields until the case is public ([VSLA-P-13]
 
 `sealedTo` names an Ed25519 key; bodies are sealed with HPKE ([RFC 9180](https://www.rfc-editor.org/rfc/rfc9180))
 base mode to the X25519 key derived from it (the birational map, as libsodium's `crypto_sign_ed25519_pk_to_curve25519`).
+
+### Description
+
+`description` is optional. It names the [family](families.md) of the finding, the format that describes it, the
+revision and schema digest of that format, and the digest of the exact description the finder signed against:
+
+```json
+"description": {"family": "software", "format": "vulnspec", "formatRevision": "0.1.10",
+                "schema": {"sha256": "…"}, "record": {"sha256": "…"}}
+```
+
+Absent, the family is `software` and the format is `report`. The body of the description is never in the statement.
+`subject[0]` holds the format's identity digest and `record` its record digest; the two differ when a format lets a
+description change without the finding changing (a fix lands, a check is added), and are the same value for
+`report`. The formats, their digest rules and the binding rules between a statement and a description are in
+[families](families.md#description-formats).
+
+### Prerequisites
+
+Some flaws occur only under conditions a sandbox may not have: a CPU feature, an architecture, a runtime setting, a
+kernel version. Without a way to say so, a platform whose sandbox lacks the condition runs the finder's test, sees it
+pass, and has grounds for a `false-positive`. `reproduction.requires` states the conditions
+([VSLA-F-23](requirements.md)):
+
+```json
+"requires": [{"fact": "cpu.flags", "op": "contains", "value": "avx512vbmi"},
+             {"fact": "os.name", "op": "equals", "value": "linux"}]
+```
+
+Each prerequisite is a fact name, an operator (`equals`, `not-equals`, `contains`, `at-least`, `at-most`) and a
+value. Fact names are listed in [`/schema/description-formats.json`](../../schema/description-formats.json). The
+platform evaluates each against **its own sandbox** before it re-executes:
+
+- every prerequisite satisfied: it re-executes as it would have;
+- one not satisfied: the re-execution status is `not-applicable`, and `unmetRequirement` names the fact;
+- one that names a fact the platform does not know: unknown is not satisfied and not refuted, and the status is
+  `not-attempted`.
+
+A prerequisite can never raise a level: only `matched` satisfies E7. A finder that states a prerequisite no platform
+meets never receives a negative entry for that statement and never receives a `matched` either. In the embargoed
+profile the list is carried as `requiresDigest`, because a prerequisite can hint at where the flaw is, and the
+plaintext is sealed to the platform.
 
 ## Envelope and signatures
 
@@ -126,13 +177,21 @@ finder's own), over:
 
 The platform signs it on receipt ([VSLA-P-3](requirements.md)) after re-executing the reproduction at the
 subject revision in its own sandbox ([VSLA-P-4](requirements.md)), and returns it to the finder. `status` is
-`matched`, `mismatched`, `environment-error`, `timeout` or `not-attempted`; a receipt is issued in every case,
+`matched`, `mismatched`, `environment-error`, `timeout`, `not-attempted` or `not-applicable` (the platform's sandbox
+does not satisfy a [prerequisite](#prerequisites) the statement names; `unmetRequirement` says which); a receipt is issued in every case,
 so a finder always holds proof of receipt, and a negative receipt is what a finder disputes. `securityFailure`
 and `touchedSubject` are the platform's own classification and coverage check, never copied from the
 statement; `touchedSubjectMeans` says whether the test `imported` or `covered` the package the platform's own
 configuration names. On the Patch track `reexecution` also carries `applied`, `reproductionPasses`, `suitePasses`, the
 `scope` the platform computed from the diff, and the platform's own `review` (`approved`, `reviewerFamily`,
 `distinctFamily`, `verdictDigest`) per [VSLA-P-10](requirements.md).
+
+When the description is structured and the platform checked it ([VSLA-P-19](requirements.md)), `reexecution`
+carries a `description` member: the `record` digest the platform checked; `staticChecks` (`confirmed`, `refuted`,
+`inconclusive` counts and a `resultsDigest` of the detailed results); `touchedLocation`, whether the re-executed test
+executed the vulnerable location the description names; and on the Patch track `touchesLocation` and a `flowReview`
+verdict per stated flow. These are reported beside `touchedSubject` and the review, and satisfy no check by
+themselves.
 
 The `anchor` ([VSLA-P-16](requirements.md)) is what makes `receivedAt` more than one platform's word, and its
 `integratedTime` is the **evaluation instant** `t_eval` at which a verifier judges every key window, every `revoke`
@@ -201,7 +260,8 @@ another key or another track (a published ledger is not a credential another key
 buys no Patch trust). The rubric's window is the last *W* counted entries **by countersigned `at`**, which the
 finder cannot choose, so presented order cannot move the score. Entry kinds:
 
-- `outcome`: `{at, finder, statement, platform, track, outcome, claimed?, verified?, reason?, vouched?}`,
+- `outcome`: `{at, finder, statement, platform, track, family?, outcome, claimed?, verified?, reason?, vouched?}`
+  (`family` absent means `software`; a verifier counts only entries of the statement's [family](families.md)),
   countersigned by a `platform:` or `maintainer:` key; `reason` required on every negative or disqualifying
   outcome; `vouched: true` for a maintainer's vouch; `claimed` and `verified` present only when the platform
   re-executed (a deferred submission is not an over-claim).

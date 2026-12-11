@@ -12,6 +12,7 @@ level does what against which attack, and a verification procedure that turns a 
 | [Terminology](terminology.md) | finder, disclosure platform, maintainer, statement, track, pillar, expectation, countersigner allowlist |
 | [Levels](levels.md) | L0 Unattested · L1 Attested · L2 Trusted · L3 Hardened, the three pillars, and where the SLSA analogy breaks |
 | [Tracks](tracks.md) | the Finding track and the Patch track |
+| [Families and description formats](families.md) | what a vulnerability family defines, the `software` family, the typed `description`, the format registry, and the checks a platform gains from a structured description |
 | [Requirements](requirements.md) | normative requirements with stable ids (`VSLA-F-*`, `VSLA-P-*`, `VSLA-V-*`) |
 | [Provenance](provenance.md) | the `https://vsla.dev/provenance/v1` predicate, profiles, the DSSE envelopes (statement, receipt, ledger entry, weight attestation), the Merkle transcript, the trust ledger, the environment quote |
 | [Verification](verification.md) | how a receiver computes a verified level, which checks are external and which structural, and why claimed ≠ verified |
@@ -20,6 +21,8 @@ level does what against which attack, and a verification procedure that turns a 
 | [FAQ](faq.md) | why not just sign the report, what L1 proves, why a TEE, why not a bounty, what about humans |
 
 The JSON Schema for the predicate is at [`/schema/vsla-provenance-v1.schema.json`](../../schema/vsla-provenance-v1.schema.json);
+the registry of families, description formats and prerequisite facts is at
+[`/schema/description-formats.json`](../../schema/description-formats.json);
 signed example statements on both tracks at every level are under [`/schema/examples`](../../schema/examples), and
 [`/tools/vsla_verify.py`](../../tools/vsla_verify.py) is the reference verifier that checks them.
 
@@ -28,7 +31,14 @@ Key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as in RFC 21
 ## Status
 
 Version 1.0, draft of 2026-10-30, revised 2026-10-31 after two adversarial reviews, again after a second-round review,
-and again after a third round. Revision 4 gives the finder's operator
+and again after a third round. Revision 5 (2026-12) names vulnerability
+[families](families.md) and makes `software` the default; adds an optional typed `description` to the predicate, with
+`subject[0]` restated as the description format's identity digest; adds a registry of description formats; adds the
+platform's checks of a structured description (VSLA-P-19) to the receipt; and adds reproduction prerequisites
+(`reproduction.requires`, VSLA-F-23) with a sixth re-execution status, `not-applicable`, on which a `false-positive`
+may not rest. Every addition is optional, no level changes, and a statement written before revision 5 verifies as
+before; a verifier that holds the earlier schema fails E1 on a statement that uses an addition, as it does for any
+schema change. The reference verifier does not yet implement a format other than `report`. Revision 4 gives the finder's operator
 ownership of the ledger index (platforms check inclusion of their entries, not position, so honest concurrency never
 forks), judges every window at one evaluation instant `t_eval` fixed by the anchor, names two anchor forms and
 requires log inclusion for a required anchor, implements `successor` and `revoke`, and stops consulting the

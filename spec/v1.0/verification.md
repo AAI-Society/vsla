@@ -16,7 +16,7 @@ checks reject malformed statements. A reader of a verification record can tell w
 Inputs: the DSSE envelope; the pinned keyring (finder, platform, maintainer, provider, root, operator and log keys
 with validity windows); the receiver's **expectations** (harness digests per version; allowlisted measurements);
 the platform's receipt, if one exists; the finder's ledger entries; the last ledger root and count this
-receiver saw for this finder; the transcript leaves if the policy requires them; the report; the code at
+receiver saw for this finder; the transcript leaves if the policy requires them; the report, or the description when the statement names another format (VSLA-F-22); the code at
 `subject[1]` and a sandbox, if the verifier has them; the ledger entries this verifier itself countersigned for the
 finder (`required_entries`, each of which must be included in the presented ledger); and the verifier's policy knobs:
 whether a receipt must be anchored and whether a `signed-timestamp` may satisfy that (`require_anchor`,
@@ -40,14 +40,19 @@ The statement's verified level is the minimum across pillars and the claimed lev
 |---|---|---|---|
 | E1 | L1 | structural | Envelope parses and the payload is byte-canonical with no duplicate keys; `payloadType` is `application/vnd.in-toto+json`; `_type` and `predicateType` are correct; the predicate validates against the schema (which requires `claimedLevel` and `authorization`). |
 | E2 | L1 | external | A `finder:` signature verifies under a pinned finder key over `PAE(payloadType, payload)`, and `finder.publicKey` is that key. |
-| E3 | L1 | external | `subject[0].digest` equals the digest of the accompanying report; `subject[1]` names a commit; `reproduction.revision` equals it; `timestamps` and `reproduction` times are ordered and `finishedAt` is not ahead of the verifier's clock. Without the report, the binding and ordering checks still run (structural). |
+| E3 | L1 | external | `subject[0].digest` equals the identity digest of the accompanying description, by the rule of the format `description` names (absent: the digest of the accompanying report); when the statement carries `description`, `description.record` equals the description's record digest and the format's [binding rules](families.md#vulnspec) between the description and the statement hold (these compare two things the finder wrote, so this part is structural and separates no level); `subject[1]` names a commit; `reproduction.revision` equals it; `timestamps` and `reproduction` times are ordered and `finishedAt` is not ahead of the verifier's clock. Without the report or description, or when the verifier does not implement the named format (VSLA-V-10), the binding and ordering checks still run (structural) and the description is reported `unchecked`. |
 | E4 | L1 | structural | `mbom.models` is non-empty, every model has a serving mode, and every self-hosted or TEE model carries a weight digest or `unmeasured: true`. |
 | E5 | L1 | structural | If leaves were supplied: the RFC 6962 root equals `transcript.root`, the count equals `leafCount`, leaf 0 is a `measure` leaf, and a `verify` leaf exists whose command (or its digest), exit, classification and output digest equal the `reproduction` section. The finder wrote both the leaves and the section, so this is self-consistency: it rejects an inconsistent statement and separates no level. Without leaves, only the root's presence is checked, and a policy that requires leaves fails the check. |
 | E6 | L1 | structural | `reproduction.executor == "code"`; exactly one of `command` (published profile) or `commandDigest` (embargoed profile) is present; on the Finding track `observedExit == expectedExit == 1` and `securityFailure` is true; on the Patch track `applied`, `reproductionPasses` and `suitePasses` are true. This is the finder's own account. |
-| E7 | L2 | external | Someone other than the finder re-executed the reproduction **at the subject revision** with `status: matched`: the verifier itself (VSLA-V-4), or the platform whose receipt **I3 has already verified** (a receipt that failed I3 is not evidence and is ignored here). Finding track: the receiver's own classifier says `securityFailure`, the test `touchedSubject` (imported or covered the package the receiver's own configuration names), and the receiver's **control** execution of the unchanged test passed at a reference revision or with a candidate fix (`reexecution.control`); see VSLA-P-4 for what each does and does not prove. Patch track: `applied`, `reproductionPasses`, `suitePasses`. If the verifier's policy names a minimum isolation class, the re-execution's `sandbox.isolation` must meet it. The isolation classes `emulated` and `hardware-in-the-loop` (a named testbed, for subjects no software sandbox can run) rank with `vm`. |
+| E7 | L2 | external | Someone other than the finder re-executed the reproduction **at the subject revision** with `status: matched`: the verifier itself (VSLA-V-4), or the platform whose receipt **I3 has already verified** (a receipt that failed I3 is not evidence and is ignored here). Finding track: the receiver's own classifier says `securityFailure`, the test `touchedSubject` (imported or covered the package the receiver's own configuration names), and the receiver's **control** execution of the unchanged test passed at a reference revision or with a candidate fix (`reexecution.control`); see VSLA-P-4 for what each does and does not prove. Patch track: `applied`, `reproductionPasses`, `suitePasses`. If the verifier's policy names a minimum isolation class, the re-execution's `sandbox.isolation` must meet it. The isolation classes `emulated` and `hardware-in-the-loop` (a named testbed, for subjects no software sandbox can run) rank with `vm`. A `not-applicable` re-execution (the sandbox did not satisfy a prerequisite the statement names, VSLA-F-23) is not `matched`: a prerequisite can never raise a level. The receipt's `reexecution.description` (static checks, `touchedLocation`; VSLA-P-19) is reported and satisfies nothing here. |
 | E8 | L2 (Patch) | external | The receipt (or the verifier's own re-execution) carries the receiver's adversarial review with `approved: true` and `distinctFamily: true`; the verifier itself checks `review.reviewers`: every reviewer approved, and at least one (two, when any MBOM model is API-served or unattested) approving reviewer is of a family the MBOM does not declare, with the two of distinct families; and the receiver computed `scope: source-only` from the diff. The finder's `patch.review` is informational and never satisfies this check. The verifier derives each family from provider and model name against its own table as well as reading the label, on both sides: a reviewer whose model is of a declared family does not count whatever its label says. Every reviewer in the receipt names its provider, model and version, or the check fails. |
 
 There is no Evidence check at L3: the environment, not the evidence, is what L3 adds.
+
+The Evidence checks above are those of the `software` [family](families.md), which every statement belongs to unless
+its `description` says otherwise; `software` is the only family this version defines and the only one the schema
+admits. The Identity and Environment checks do not depend on the family, except that I4 counts only ledger entries
+of the statement's family (VSLA-V-5, V-10).
 
 ### Identity
 
@@ -98,7 +103,12 @@ platforms, and because its receipts name the sandbox isolation class and status 
 
 ## What the reference verifier implements
 
-`tools/vsla_verify.py` implements every check above, with `--require-anchor`, `--accept-timestamp-anchor`,
+`tools/vsla_verify.py` implements every check above for the default description format, `report`. It does not yet
+read `description` (revision 5): it computes no identity digest other than the report's, so a statement that names
+another format verifies E3 structurally when no report is supplied and fails E3 when the description is supplied in
+the report's place; it does not add the description to the level line (V-9) and does not filter ledger entries by
+family (V-5), which cannot change a result while `software` is the only family. It reads a `not-applicable`
+re-execution as not matched, which is what E7 requires. It runs with `--require-anchor`, `--accept-timestamp-anchor`,
 `--required-entries`, `--require-isolation`, `--outcome-log`, `--require-commitments` and `--platform-key` as the policy knobs. It prints the level with its pillar levels (V-9), verifies outcome-log views and requires openings (V-8), and derives model families from provider and name (P-10). Its environment adapter is the
 `signed-quote` form, which stands in for a hardware quote and proves only that a pinned root key signed the bindings;
 SEV-SNP, TDX and Nitro adapters are not implemented and a statement whose `environment.type` names one verifies at
