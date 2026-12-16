@@ -5,10 +5,39 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "vsla"
 version = "1.0.0"
-description = "VSLA: Vulnerability-disclosure Supply-chain Levels for Agents. Spec, paper, schema and reference verifier."
+description = "VSLA: Supply-chain Levels for Machine-to-Machine Vulnerability Disclosure. Spec, paper, schema and reference verifier."
+readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.12"
+keywords = [
+  "vulnerability disclosure",
+  "coordinated vulnerability disclosure",
+  "supply chain security",
+  "attestation",
+  "in-toto",
+  "DSSE",
+  "SLSA",
+  "AI agents",
+  "provenance",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Information Technology",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Security",
+  "Topic :: Security :: Cryptography",
+]
 dependencies = ["cryptography>=45", "jsonschema>=4"]
+
+[project.urls]
+Homepage = "https://advancedaisociety.org"
+Repository = "https://github.com/AAI-Society/vsla"
+Issues = "https://github.com/AAI-Society/vsla/issues"
+Changelog = "https://github.com/AAI-Society/vsla/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

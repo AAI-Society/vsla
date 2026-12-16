@@ -31,6 +31,8 @@ Every signed payload (statement, receipt, ledger entry, weight attestation, anch
 with no duplicate keys; a verifier parses it strictly, so two conforming verifiers cannot read different values from
 one signature. A malformed input of any kind is a failed check, never an exception (VSLA-V-3).
 
+There are 16 checks: E1 to E8 (Evidence), I1 to I5 (Identity) and N1 to N3 (Environment).
+
 For each pillar, run the checks in order; the pillar's level is the highest level all of whose checks passed.
 The statement's verified level is the minimum across pillars and the claimed level. It is reported with the pillar levels beside it (VSLA-V-9): `Finding L2 (Evidence L2 · Identity L2 · Environment L2, api-served)`. Evidence has no check of its own at L3, so its reported level never runs ahead of the Environment pillar's.
 

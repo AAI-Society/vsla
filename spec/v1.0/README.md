@@ -16,7 +16,7 @@ level does what against which attack, and a verification procedure that turns a 
 | [Requirements](requirements.md) | normative requirements with stable ids (`VSLA-F-*`, `VSLA-P-*`, `VSLA-V-*`) |
 | [Provenance](provenance.md) | the `https://vsla.dev/provenance/v1` predicate, profiles, the DSSE envelopes (statement, receipt, ledger entry, weight attestation), the Merkle transcript, the trust ledger, the environment quote |
 | [Verification](verification.md) | how a receiver computes a verified level, which checks are external and which structural, and why claimed ≠ verified |
-| [Threats](threats.md) | the threat table: defeated, mitigated or recorded, at which level, and what no level fixes |
+| [Threats](threats.md) | the threat table of 28 threats: defeated, recorded or mitigated, at which level, and what no level fixes |
 | [Trust rubric](trust-rubric.md) | the score within a level, how it is computed, the floors, and the known ways to game it |
 | [FAQ](faq.md) | why not just sign the report, what L1 proves, why a TEE, why not a bounty, what about humans |
 
@@ -30,29 +30,28 @@ Key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as in RFC 21
 
 ## Status
 
-Version 1.0, draft of 2026-10-30, revised 2026-10-31 after two adversarial reviews, again after a second-round review,
-and again after a third round. Revision 5 (2026-12) names vulnerability
-[families](families.md) and makes `software` the default; adds an optional typed `description` to the predicate, with
-`subject[0]` restated as the description format's identity digest; adds a registry of description formats; adds the
-platform's checks of a structured description (VSLA-P-19) to the receipt; and adds reproduction prerequisites
-(`reproduction.requires`, VSLA-F-23) with a sixth re-execution status, `not-applicable`, on which a `false-positive`
-may not rest. Every addition is optional, no level changes, and a statement written before revision 5 verifies as
-before; a verifier that holds the earlier schema fails E1 on a statement that uses an addition, as it does for any
-schema change. The reference verifier does not yet implement a format other than `report`. Revision 4 gives the finder's operator
-ownership of the ledger index (platforms check inclusion of their entries, not position, so honest concurrency never
-forks), judges every window at one evaluation instant `t_eval` fixed by the anchor, names two anchor forms and
-requires log inclusion for a required anchor, implements `successor` and `revoke`, and stops consulting the
-self-reported score. Revision 3 binds the receipt to the platform key the
-statement names and reads it only after it verifies, binds ledger entries to the finder key and the track and to
-`seq` order, includes the platform's own entries in the consistency root, counts countersigners per operator,
-requires distinct two-operator co-signers, enforces canonical payloads, adds the `signed-anchor` reference form and
-`require_anchor`/`require_isolation` policy knobs, and states what the classifier and coverage check do and do
-not prove. The revision changed what the levels mean in several places: the
-threat table now distinguishes defeated from mitigated from recorded; a self-reported ledger summary no longer
-counts; the receiver's own classifier, coverage check and review replace the finder's flags at L2; the rubric
-is v1.3; the receipt and ledger entry are DSSE envelopes over RFC 8785 JSON; the enclave key is derived from
-the quote rather than pinned; API-served models cap the Environment pillar at L2; and isolation, admission,
-scope, authorization, profile and key-lifecycle requirements were added. Nothing has been measured yet.
+Version 1.0, revision 5 (2026-12). Five revisions are in force. Revision 3 changed what the levels mean in several
+places; revision 5 adds only optional features.
+
+1. **Revision 1** (2026-10-30): the first draft.
+2. **Revision 2** (2026-10-31): revised after two adversarial reviews.
+3. **Revision 3**: revised after a second-round review. The receipt is bound to the platform key the statement
+   names, and ledger entries to the finder key, the track and `seq` order; countersigners are counted per operator;
+   payloads are canonical (RFC 8785); the receipt and ledger entry are DSSE envelopes; the enclave key is derived
+   from the quote; API-served models cap the Environment pillar at L2; the threat table distinguishes defeated from
+   mitigated from recorded; the trust rubric is v1.3.
+4. **Revision 4**: revised after a third round. The finder's operator owns the ledger index; every window is judged
+   at one evaluation instant `t_eval` fixed by the anchor; two anchor forms are named and log inclusion is required
+   for a required anchor; `successor` and `revoke` are implemented; the self-reported score is no longer consulted.
+5. **Revision 5** (2026-12): names vulnerability [families](families.md) and makes `software` the default; adds an
+   optional typed `description`, with `subject[0]` restated as the description format's identity digest; adds a
+   registry of description formats; adds the platform's checks of a structured description (VSLA-P-19); and adds
+   reproduction prerequisites (`reproduction.requires`, VSLA-F-23) with a sixth re-execution status,
+   `not-applicable`, on which a `false-positive` may not rest. Every addition is optional and no level changes. A
+   statement written before revision 5 verifies as before; a verifier that holds the earlier schema fails E1 on a
+   statement that uses an addition. The reference verifier does not yet implement a format other than `report`.
+
+The threat table lists 28 threats. Nothing has been measured yet.
 
 The first implementation is [qudisclose](https://github.com/quome-cloud/qudisclose). The design rationale is in
 the [paper](../../paper/vsla.pdf).

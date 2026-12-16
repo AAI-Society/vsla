@@ -1,0 +1,56 @@
+cff-version: 1.2.0
+message: "If you use VSLA, cite it as below. The software is licensed Apache-2.0; the specification, paper and figures are licensed CC BY 4.0 (see LICENSE-SPEC)."
+title: "VSLA: Supply-chain Levels for Machine-to-Machine Vulnerability Disclosure"
+version: 1.0.0
+date-released: "2026-12-04"
+repository-code: "https://github.com/AAI-Society/vsla"
+url: "https://advancedaisociety.org"
+license: Apache-2.0
+type: software
+authors:
+  - family-names: Schwoebel
+    given-names: Jim
+    affiliation: "Quome, Inc. and Advanced AI Society"
+    email: jim@advancedaisociety.org
+  - family-names: Bhatt
+    given-names: Manish
+    affiliation: "Advanced AI Society Leadership Team"
+  - family-names: Quest
+    given-names: Kyle
+    affiliation: "Autonomous Plane Inc."
+  - family-names: Thorstenson
+    given-names: Rome
+    affiliation: "Rafter Labs, Inc."
+  - family-names: Annam
+    given-names: Ravindra
+  - family-names: Semenec
+    given-names: Ingrida
+    affiliation: "Quome, Inc."
+  - family-names: Rahmani
+    given-names: Jaafer
+    affiliation: "University of Freiburg; Hochschule Offenburg (ivESK)"
+  - family-names: Gupta
+    given-names: Praveen
+  - family-names: Nguyen
+    given-names: The Anh
+    affiliation: "Adelaide University"
+  - family-names: Frasch
+    given-names: Martin G.
+  - family-names: Bradford
+    given-names: Phillip G.
+    affiliation: "University of Connecticut"
+  - family-names: Saad Gomez
+    given-names: Angel
+  - family-names: Hillier
+    given-names: Joel
+  - family-names: Bansemer
+    given-names: Tim
+    affiliation: "inblock.io assets GmbH"
+  - family-names: Sharma
+    given-names: Shreyansh
+    affiliation: "Independent researcher"
+  - family-names: Huang
+    given-names: Ken
+  - family-names: Sewell
+    given-names: Ed
+    affiliation: "VELOCITY AI Security Innovation Center"

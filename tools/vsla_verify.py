@@ -726,7 +726,9 @@ def trust_score(entries: list[dict[str, Any]], *, window: int = 50, now_days: fl
     verified?, kind?, vouched?}); the caller has already dropped entries whose countersignature did not verify. The
     window is the last W entries by countersigned `at`, so presented order cannot move the score. Neutral outcomes
     (duplicate, withdrawn, reproduced-unresolved) are excluded from the window entirely so they can neither pump nor
-    sink the score. Vouches count toward `m` only. Recency is `exp(-alpha * sum / max(1, n/10))`: scaled by history size
+    sink the score. `age` is ledger age: days since the oldest counted entry on the finder's successor chain for the
+    track (every entry passed in), not since the oldest entry in the window; S and the age gate use it. `m` counts
+    distinct operators in the window, per operator, vouchers included (a vouch dated before the window does not count). Vouches count toward `m` only. Recency is `exp(-alpha * sum / max(1, n/10))`: scaled by history size
     and never saturating. A disqualifying outcome anywhere in the verified entries (the caller passes every entry on
     the finder's successor chain) disqualifies for as long as that key chain is presented: neither later volume nor
     time washes it out, and a finder that wants a fresh start rotates to a key with no `successor` entry and starts
@@ -743,21 +745,25 @@ def trust_score(entries: list[dict[str, Any]], *, window: int = 50, now_days: fl
     # a vouch is a countersigner's endorsement, not an outcome: it adds to m and nothing else
     vouches = [e for e in ents if e.get("vouched") and e.get("outcome") == "accepted"]
     ents = [e for e in ents if not (e.get("vouched") and e.get("outcome") == "accepted")]
-    vouchers = {countersigner_operator(e["countersigner"]) for e in vouches}
+    vouch_ats = [(days(e["at"]), countersigner_operator(e["countersigner"])) for e in vouches]
     ents = sorted(enumerate(ents), key=lambda ie: (days(ie[1]["at"]), ie[0]))      # window by countersigned time, not presented order
-    counted = [e for _, e in ents]
+    counted = [e for _, e in ents]                                                  # every counted entry on the chain, oldest first
     ents = counted[-window:]
     n = len(ents)
     if n == 0:
-        return {"score": 0.0, "n": 0, "accepted": 0, "rejected": 0, "disqualifying": 0, "countersigners": len(vouchers), "over_claims": 0,
+        return {"score": 0.0, "n": 0, "accepted": 0, "rejected": 0, "disqualifying": 0, "countersigners": len({op for _, op in vouch_ats}), "over_claims": 0,
                 "age_days": 0.0, "components": {}, "reason": "no countersigned entries"}
     now = now_days if now_days is not None else datetime.now(UTC).timestamp() / 86400
     a = sum(e["outcome"] == "accepted" for e in ents)
     # disqualifying outcomes are read over every verified entry on the key chain, not the window: permanent for the chain
     x = sum(e["outcome"] in DISQUALIFYING for e in counted)
+    # breadth: distinct pinned operators in the window, per operator; a vouch is in the window when it is dated no earlier than the window's oldest entry
+    window_start = days(ents[0]["at"])
+    vouchers = {op for t, op in vouch_ats if t >= window_start}
     m = len({countersigner_operator(e["countersigner"]) for e in ents} | vouchers)
     o = sum(1 for e in ents if e.get("claimed") is not None and e.get("verified") is not None and e["claimed"] > e["verified"])
-    age = max(0.0, now - min(days(e["at"]) for e in ents))
+    # ledger age runs from the oldest counted entry on the successor chain for the track, not from the oldest entry in the window
+    age = max(0.0, now - days(counted[0]["at"]))
     neg_ages = [max(0.0, now - days(e["at"])) for e in ents if e["outcome"] in NEGATIVE]
     P = a / n
     B = min(1.0, m / 3)
@@ -1022,7 +1028,7 @@ def verify(envelope: dict[str, Any], keyring: Keyring, *, expectations: dict[str
     if sup is not None:
         vleaf = next((x for x in sup if isinstance(x, dict) and x.get("kind") == "verify" and x.get("what") == "reproduction"), None)
         cmd_match = (vleaf is not None and ((rp.get("command") is not None and vleaf.get("command") == rp.get("command"))
-                                             or (rp.get("commandDigest") is not None and sha256_hex(str(vleaf.get("command", "")).encode()) == rp["commandDigest"].get("sha256"))))
+                                             or (isinstance(rp.get("commandDigest"), dict) and sha256_hex(str(vleaf.get("command", "")).encode()) == rp["commandDigest"].get("sha256"))))
         vleaf_ok = (vleaf is not None and cmd_match and vleaf.get("exit") == rp.get("observedExit")
                     and vleaf.get("securityFailure") == rp.get("securityFailure") and vleaf.get("output") == rp.get("outputDigest"))
         root = _try(lambda: merkle_root(transcript_leaves(sup)))
