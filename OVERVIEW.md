@@ -272,27 +272,6 @@ are in [spec/v1.0/conformance.md](spec/v1.0/conformance.md), and how changes are
 [CONTRIBUTING.md](CONTRIBUTING.md) and [GOVERNANCE.md](GOVERNANCE.md). Vulnerabilities in a system built on VSLA
 are reported under [SECURITY.md](SECURITY.md). To cite this work, use [CITATION.cff](CITATION.cff).
 
-## Review history and limits
-
-This is v1.0, revision 5. Two adversarial reviews of the first draft (from the standpoint of a principal security engineer and of a
-threat-intelligence researcher) found the reference verifier
-granting levels it had not checked in six places, a rubric that two colluding keys passed on day zero, a threat
-table that said "defeated" where only "mitigated" or "recorded" was true, an L3 story that pinned the enclave
-key backwards and did not match how confidential-VM measurements work, and a staging pilot that was the
-inverse of coordinated disclosure. A second-round review of the second draft probed the artefacts and found ten
-more: a finder-signed receipt reaching L2, borrowed and cross-track ledgers, a finder-ordered window, the
-platform's own ledger entries never enforced, a forgeable runner report, an import-only coverage check, scope
-parsing gaps, a two-operator quote one root co-signed twice, canonical form never enforced, and anchoring claimed but
-never checked. A third round, from the standpoint of a transparency-log maintainer and again of the threat-intelligence
-researcher, found the specification undecided on who owns the ledger's index and which clock governs validity, with
-honest finders forking as a result, key rotation specified but unimplemented, a timestamp read as log inclusion, and
-three read surfaces leaking embargoed cases. All of that is changed and pinned by tests: every attack the
-reviews demonstrated is pinned by a regression test in [`tests/`](tests), listed in [the verification chapter](spec/v1.0/verification.md). The
-Environment pillar's L3 adapters remain an interface with a reference signed-quote implementation; real
-SEV-SNP, TDX and Nitro quote verification are not claimed as done. Receipt anchoring has two forms, log inclusion (signed checkpoint plus inclusion
-proof, which the verifier requires) and a signed timestamp (accepted only by explicit policy); Rekor and SCITT
-adapters that map their proofs onto the inclusion form are not implemented. Expect the rubric to be versioned again once the pilots produce data.
-
 ## Provenance
 
 This repository was donated by Quome, Inc. to the [Advanced AI Society](https://advancedaisociety.org), which now maintains it.
