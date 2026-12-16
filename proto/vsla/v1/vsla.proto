@@ -1,0 +1,121 @@
+// VSLA v1 service. One RPC per operation a producer or a receiver needs; the wire format of every signed object
+// stays the JSON in spec/v1.0/provenance.md.
+//
+// Every document (statement, envelope, keyring, report, ledger, result) travels as UTF-8 JSON in a `bytes` field,
+// not as a protobuf Struct: RFC 8785 canonical JSON has to round-trip byte for byte, and Struct turns every integer
+// into a double.
+//
+// The service never receives a private key. Signing uses keys held by the server, selected by key id.
+syntax = "proto3";
+
+package vsla.v1;
+
+option go_package = "github.com/AAI-Society/vsla/gen/go/vsla/v1;vslav1";
+option java_package = "org.advancedaisociety.vsla.v1";
+option java_multiple_files = true;
+
+service Vsla {
+  // The public keys of the signing keys this server holds, as a keyring a verifier can pin.
+  rpc PublicKeys(PublicKeysRequest) returns (PublicKeysResponse);
+
+  // The Merkle root of a transcript (provenance.md, Transcript).
+  rpc BuildTranscript(BuildTranscriptRequest) returns (BuildTranscriptResponse);
+
+  // An inclusion proof for one transcript leaf.
+  rpc InclusionProof(InclusionProofRequest) returns (InclusionProofResponse);
+
+  // An in-toto Statement v1 with the VSLA predicate, checked against the predicate schema, in canonical form.
+  rpc BuildStatement(BuildStatementRequest) returns (BuildStatementResponse);
+
+  // A DSSE envelope over a statement, signed by a finder key the server holds.
+  rpc Sign(SignRequest) returns (SignResponse);
+
+  // spec/v1.0/verification.md: the claimed and the verified level, with every check.
+  rpc Verify(VerifyRequest) returns (VerifyResponse);
+
+  // spec/v1.0/trust-rubric.md: the trust score of a verified ledger.
+  rpc TrustScore(TrustScoreRequest) returns (TrustScoreResponse);
+}
+
+message PublicKeysRequest {}
+message PublicKeysResponse {
+  // JSON object {keyid: "ed25519:<hex>"}.
+  bytes keyring_json = 1;
+}
+
+message BuildTranscriptRequest {
+  // Each element is one leaf: a JSON object.
+  repeated bytes leaves_json = 1;
+}
+message BuildTranscriptResponse {
+  string root = 1;  // hex SHA-256
+  uint32 count = 2;
+}
+
+message InclusionProofRequest {
+  repeated bytes leaves_json = 1;
+  uint32 index = 2;
+}
+message ProofStep {
+  string side = 1;  // "L" or "R": the position of the sibling
+  string hash = 2;  // hex
+}
+message InclusionProofResponse {
+  string root = 1;
+  repeated ProofStep path = 2;
+}
+
+message BuildStatementRequest {
+  bytes subject_json = 1;    // JSON array of in-toto subjects
+  bytes predicate_json = 2;  // JSON object: the VSLA predicate
+}
+message BuildStatementResponse {
+  bytes statement_json = 1;  // canonical JSON (RFC 8785)
+  string digest = 2;         // hex SHA-256 of statement_json
+  bool schema_valid = 3;
+  string schema_detail = 4;
+}
+
+message SignRequest {
+  bytes statement_json = 1;
+  // Key ids of the form "finder:<identity>". The statement's finder.publicKey must be the public key of the first id.
+  repeated string key_ids = 2;
+}
+message SignResponse {
+  bytes envelope_json = 1;  // DSSE envelope
+}
+
+message VerifyRequest {
+  bytes envelope_json = 1;
+  bytes keyring_json = 2;  // the receiver's pinned keys, obtained out of band
+  // Everything below is optional; a missing input fails the checks that need it (VSLA-V-3).
+  bytes expectations_json = 3;
+  bytes report_json = 4;
+  bytes leaves_json = 5;       // JSON array of transcript leaves
+  bytes receipt_json = 6;
+  bytes reexecution_json = 7;
+  bytes ledger_json = 8;       // JSON array of DSSE ledger entries
+  string expected_intake = 9;
+  string platform_key = 10;
+  bool require_anchor = 11;
+  bool require_leaves = 12;
+  double floor = 13;           // trust-score floor; 0 means the default, 0.6
+  optional double now_days = 14;  // the evaluation instant, in days since the epoch; absent means now
+}
+message VerifyResponse {
+  uint32 claimed = 1;
+  uint32 verified = 2;
+  string track = 3;
+  string summary = 4;
+  bytes result_json = 5;  // the full result: per-pillar levels and every check
+}
+
+message TrustScoreRequest {
+  bytes entries_json = 1;  // JSON array of verified ledger bodies
+  optional double now_days = 2;
+}
+message TrustScoreResponse {
+  bytes score_json = 1;
+  bool meets_floor = 2;
+  string floor_detail = 3;  // the numbers the floor was judged on
+}

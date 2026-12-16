@@ -40,14 +40,16 @@ Issues = "https://github.com/AAI-Society/vsla/issues"
 Changelog = "https://github.com/AAI-Society/vsla/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+grpc = ["grpcio>=1.60", "protobuf>=5"]
+dev = ["pytest>=8", "grpcio>=1.60", "protobuf>=5", "grpcio-tools>=1.60"]
 
 [project.scripts]
 vsla-verify = "vsla.verifier:main"
+vsla-serve = "vsla.service:main"
 
 [tool.setuptools]
 package-dir = {"" = "src", "vsla_schema" = "schema"}
-packages = ["vsla", "vsla_schema"]
+packages = ["vsla", "vsla.v1", "vsla_schema"]
 
 [tool.setuptools.package-data]
 vsla_schema = ["*.json"]
