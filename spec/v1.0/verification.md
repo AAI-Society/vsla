@@ -89,6 +89,94 @@ and a disqualification when half the window over-claims). A platform that record
 check is equally visible, because its countersignatures are in finders' ledgers and can be audited by other
 platforms, and because its receipts name the sandbox isolation class and status of every re-execution.
 
+## Conventions
+
+Two verifiers written from this text, one in Python and one in Go, disagreed on the points below until the text said
+which reading is the specification. Each convention was checked against both ([implementations/go/GAPS.md](../../implementations/go/GAPS.md)).
+
+**Keyring.** A keyring is a JSON object `{keyid: "ed25519:<hex>" | {"public": "ed25519:<hex>", "validFrom"?: RFC 3339, "revokedAt"?: RFC 3339}}`.
+A key is usable at `t_eval` when `validFrom <= t_eval < revokedAt`; an absent bound is open. The roles are `finder:`, `platform:`,
+`maintainer:`, `provider:`, `root:`, `operator:` and `log:`; an `enclave:` key is never in a keyring.
+
+**Result record.** The record in "Recording the result" is a JSON object with `claimed`, `verified`, `track`, `levels`
+(`evidence`, `identity`, `environment`), `environmentBasis`, `summary` (the line [VSLA-V-9](requirements.md) requires) and
+`pillars`: for each of `evidence`, `identity`, `environment` an object `{level, failed, checks}`, where `failed` is the id of the
+first failing check or null and `checks` lists every check of the pillar as `{id, level, ok, detail, kind}`. E8 is a Patch-track
+check: on the Finding track a verifier omits it or reports it as `ok` with the detail "not applicable". A verifier may stop at E1
+when E1 fails (the level is 0) or run every check; the verified level is 0 either way.
+
+**Canonical JSON limits.** A verifier refuses a payload larger than 4 MiB or nested deeper than 64 levels, invalid UTF-8, a lone
+surrogate escape and a duplicate key at any depth. Numbers are IEEE-754 doubles written as RFC 8785 requires, so `1.0` and `1e2` are
+not canonical.
+
+**Time.** `t_eval` is the anchor's `integratedTime` when the anchor verifies; else the receipt's `receivedAt` when the receipt's
+signature verifies under a pinned key; else the verifier's clock. A receipt that fails its signature never sets the time. Skew is 600 seconds.
+E3 requires `timestamps.startedAt <= reproduction.startedAt <= reproduction.finishedAt <= timestamps.finishedAt` and
+`timestamps.finishedAt <= clock + skew`.
+
+**E3 on the Patch track.** `subject[2].digest.sha256` equals `patch.diffDigest.sha256`.
+
+**E5.** Each leaf's `seq` equals its index and `leafCount` equals the number of leaves. The verify leaf is the first leaf with
+`kind: "verify"` and `what: "reproduction"`. It agrees with the reproduction section when its `exit`, `securityFailure` and
+`output` equal `observedExit`, `securityFailure` and `outputDigest`, and its `command` equals `reproduction.command`, or its
+`command` hashed (SHA-256 of the UTF-8 bytes) equals `reproduction.commandDigest` in the embargoed profile.
+
+**E7.** The re-execution is of the finder's test: its `testDigest` is present and equals `reproduction.test.digest`, and its
+`revision` equals the commit in `subject[1]`. The verifier's own re-execution record and a verified receipt are alternative sources;
+the verifier's own record is used when both are present. A verifier that cannot re-execute takes its own record as an input
+(`--reexec FILE`): the record has the shape of the receipt's `reexecution` object, and the file is the interface to whatever sandbox
+produced it. Running the sandbox is outside the verification procedure.
+
+**E8.** A reviewer's family is derived from its provider and model name: a family is every one of `claude`, `gpt`, `gemini`, `gemma`,
+`qwen`, `llama`, `mistral`, `codestral`, `deepseek`, `grok`, `phi`, `glm` and `kimi` that occurs in the lower-cased model name, plus the
+family of the provider (`anthropic` claude, `openai` gpt, `alibaba` qwen, `meta` llama, `mistralai` and `mistral` mistral, `deepseek`
+deepseek, `xai` grok), plus the label the reviewer or the MBOM gives. A reviewer counts when none of its families is a family of any
+MBOM model. The reviewers that count must have mutually distinct families. A model is *unattested* when its MBOM entry has no weight
+attestation that verifies. `patch.scope: mixed` in the statement fails E8 as the receipt's computed scope does.
+
+**I1.** The keyring pins `finder:<identity>`, its public key equals `finder.publicKey`, it is valid at `t_eval`, and no `revoke` entry
+in a supplied ledger names it or a predecessor. Revocation is visible only through a supplied ledger: without one, I1 does not fail on
+that account. A `revoke` entry counts when the `operator:` key it names (pinned) signed it, its `at` is not after `t_eval`, and it
+names the statement's key or a key reached through a verified `successor` entry.
+
+**I2.** The verifier says which intake it represents (`--intake`). Without one, I2 fails: there is nothing external to compare the
+statement's `channel.intake` with. `--platform-key` restricts which pinned `platform:` key may satisfy I2 and I3; without it, any
+pinned platform key equal to `channel.intakeKey` does.
+
+**I4.** The countersigner roles are `platform:` and `maintainer:`. Key windows are judged at `t_eval`. A negative ledger age counts as 0.
+A ledger entry whose payload is not canonical DSSE fails I4 ([VSLA-V-3](requirements.md)). The score is rounded to four decimals and the age to one decimal, and the floors are compared on those values.
+The entries floor counts the entries of the window. `m` is the number of distinct names after the colon of the window's countersigner
+key ids. A statement with no `history` section fails I4 even when a ledger is supplied. A `history.root` that does not match the
+ledger fails I4 without being a fork; `ledger-fork` is named for a ledger that does not extend the last one seen, that omits an entry
+the verifier countersigned, or that leaves a committed outcome unopened. The receiver's stored state is two inputs: the last ledger
+as `ROOT:COUNT` (`--last-seen` in the Python verifier, `--last-ledger` in the Go verifier), and the entries it countersigned as a JSON array of
+DSSE entries (`--required-entries`), compared by canonical bytes at any position.
+
+**Outcome log.** A leaf of the log's tree is the canonical JSON of `{finder, track, entry, integratedTime}`, where `finder` is the SHA-256
+(hex) of the finder key string `ed25519:<hex>` and `entry` is the SHA-256 (hex) of the canonical countersigned envelope. The checkpoint
+is signed as the anchor's is (provenance.md, Receipt).
+
+**N2.** A weight attestation is bound to the digest only: it counts when its signature verifies under a pinned `provider:` key and its
+weight digest equals the MBOM's. Its `model` field and the provider's name are informative.
+
+**N3.** An allowlist entry in `expectations.measurements` is `{type, value, harness, coSigners?}`. It matches when `type`, the
+measurement `value` and the harness digest are equal and, if the entry has `coSigners`, the set equals the statement's (each written
+with or without the `root:` prefix). The `two-operator` quote is the `;`-joined base64 signatures, one per co-signer, each over the
+`quote_body` of provenance.md. An adapter that is missing for `sev-snp`, `tdx` or `nitro` fails N3, so I5 fails and the
+Environment pillar and the verified level stop at 2.
+
+**I5.** The enclave signature carries the key id `enclave:<environment.type>:<first 16 characters of the measurement value>` and verifies
+under the key the verified quote binds.
+
+**Description.** When a statement names `description.format = "report"` and a report is supplied, E3 compares `record.sha256` with
+the report digest and the V-9 line says the description is checked. For any other format, E3 checks the structural half only and the
+line says it is unchecked; `vulnspec` binding rules are not part of this revision's verifier.
+
+**What a verifier does not check.** [VSLA-F-3, F-4, F-5 and F-18](requirements.md) bind the finder: that a weight digest is a digest of
+weights and not of a name, that every turn is a leaf, that a classifier is correct and that a scope was computed from the diff are not
+visible from the statement. A verifier checks the consistency the statement shows (E4, E5, E6, E8) and no more; the rest is evidence a
+platform's re-execution and review (E7, E8) and the ledger (I4) bear on.
+
 ## Who verifies
 
 - **The disclosure platform**, on receipt and again before each gate (open PR, publish advisory). This is the
@@ -111,8 +199,8 @@ family (V-5), which cannot change a result while `software` is the only family. 
 re-execution as not matched, which is what E7 requires. It runs with `--require-anchor`, `--accept-timestamp-anchor`,
 `--required-entries`, `--require-isolation`, `--outcome-log`, `--require-commitments` and `--platform-key` as the policy knobs. It prints the level with its pillar levels (V-9), verifies outcome-log views and requires openings (V-8), and derives model families from provider and name (P-10). Its environment adapter is the
 `signed-quote` form, which stands in for a hardware quote and proves only that a pinned root key signed the bindings;
-SEV-SNP, TDX and Nitro adapters are not implemented and a statement whose `environment.type` names one verifies at
-L2 in this verifier. It verifies both anchor forms (`log-inclusion` with a checkpoint and inclusion proof under a
+SEV-SNP, TDX and Nitro adapters are not implemented, so a statement whose `environment.type` names one fails N3 and I5 and verifies at
+L2 at most in this verifier. It verifies both anchor forms (`log-inclusion` with a checkpoint and inclusion proof under a
 pinned `log:` key, and `signed-timestamp`); a Rekor or SCITT adapter would map their proofs onto the `log-inclusion`
 form. It processes `successor` and `revoke` ledger entries and evaluates every window at `t_eval`. It does not fetch
 anything: ledgers, expectations, attestations and the verifier's own entries are inputs.

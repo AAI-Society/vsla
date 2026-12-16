@@ -192,7 +192,8 @@
    "base": "finding-l1",
    "expect": {
     "fails": [
-     "E2"
+     "E2",
+     "I1"
     ],
     "verified": 0
    },
@@ -267,7 +268,7 @@
      "leaves": [
       {
        "op": "set",
-       "path": "6.exit",
+       "path": "7.exit",
        "value": 0
       }
      ]

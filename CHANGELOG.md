@@ -7,6 +7,7 @@ All notable changes to the specification, schema, reference verifier and package
 Changes in preparation by the maintainers' working group. This list was written before the changes were merged; check each against the final diff.
 
 ### Added
+- A second implementation of the verifier role, in Go, in `implementations/go/`, written from the specification, the schema and the shipped examples and vectors without reading the Python reference. All 6 examples verify at their claimed level, 20 of 20 negative vectors match, and `tools/differential.py` shows the verified level agreeing with the reference on all 26 inputs. It found 28 specification gaps ([GAPS.md](implementations/go/GAPS.md)); CI runs it.
 - The producer library `vsla.build` (`Transcript`, `Disclosure`, `patch_section`) and the `vsla-build` command: record a run, derive the reproduction section from the transcript, check the predicate schema and sign, for both tracks and both profiles. `vsla.keystore.Keystore` moves out of `vsla.service` so the producer needs no gRPC. 11 tests in `tests/test_build.py`.
 - A gRPC service and SDK: `proto/vsla/v1/vsla.proto`, the `vsla-serve` command, generated Python stubs in `src/vsla/v1/`, `vsla.service` and the `vsla.client.Client` SDK, behind the `grpc` extra. Operations: public keys, transcript root, inclusion proof, statement building, signing, verification and trust score. 12 tests in `tests/test_service.py`, including a parity test against the reference verifier.
 - Threats T27 and T28 in the threat table ([spec/v1.0/threats.md](spec/v1.0/threats.md)).
@@ -16,6 +17,8 @@ Changes in preparation by the maintainers' working group. This list was written 
 - Supported-versions table and response steps in SECURITY.md.
 
 ### Changed
+- The specification answers the 28 gaps the Go verifier found ([verification.md, Conventions](spec/v1.0/verification.md)): keyring format, result record, canonical-JSON limits, `t_eval`, the E3, E5, E7, E8 details, I1, I2 and I4 rules, the outcome-log leaf, the N2 and N3 rules and the enclave key id. The Python verifier now checks I1 by the public key, requires an intake for I2, requires `seq` to equal the leaf index, binds the patch diff to `subject[2]`, requires the re-execution's `testDigest`, takes `t_eval` only from a signed receipt and refuses a payload nested deeper than 64 levels. NV-09 now also expects I1 to fail. 8 tests in `tests/test_conventions.py`.
+- Specification wording from the second implementation: the DSSE PAE is defined; the log-inclusion checkpoint and signed-timestamp signatures are over PAE of the canonical body; the Merkle proof labels "L" and "R" are defined; the signed-quote body and its signature are specified byte for byte; the clock skew is 600 seconds; the examples README and negative vector NV-12 name the verify leaf by its real index (7).
 - Diagrams are embedded only in `README.md`; `OVERVIEW.md` and the specification files no longer embed any figure or the banner.
 - The reference verifier is now cited as `src/vsla/verifier.py` (`vsla-verify`) in the specification, the example commands and the issue template; the test badge reads 75 tests.
 - `README.md` is now the banner, a contents table of every document, four short paragraphs and the 17 figures; the former README text, including the install steps, is in `OVERVIEW.md`.

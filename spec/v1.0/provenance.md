@@ -148,7 +148,7 @@ plaintext is sealed to the platform.
 }
 ```
 
-Signatures are DSSE: Ed25519 over `PAE(payloadType, payload)`. The `keyid` is `<role>:<name>`; a verifier
+Signatures are DSSE: Ed25519 over `PAE(payloadType, payload)`, the DSSE v1 pre-authentication encoding: the bytes `DSSEv1`, a space, the decimal byte length of `payloadType`, a space, `payloadType`, a space, the decimal byte length of the decoded payload, a space and the decoded payload bytes. The `keyid` is `<role>:<name>`; a verifier
 maps `finder:` to a pinned public key and ignores keys it does not know. The `enclave:` key is the one
 exception to pinning: a verifier takes it from `environment.enclaveKey` **after** the quote that binds it has
 verified, never from a keyring. An L3 statement therefore carries two signatures: the finder's pinned key, which
@@ -198,11 +198,11 @@ mistakes one for the other:
 
 - **`log-inclusion`**: the canonical receipt body without its anchor is a leaf of an RFC 6962 log; the anchor
   carries the log's checkpoint `{log, treeSize, rootHash, integratedTime}`, signed by the pinned `log:<name>` key
-  with payload type `application/vnd.vsla.log-checkpoint+json`, and the inclusion proof for the leaf. A verifier
+  with payload type `application/vnd.vsla.log-checkpoint+json` (the signature is over `PAE(payloadType, canonical({log, treeSize, rootHash, integratedTime}))`), and the inclusion proof for the leaf. Each step of the proof is `["L" | "R", hex]`: `"L"` means the sibling hash is on the left, so the parent is `SHA-256(0x01 || sibling || current)`; `"R"` means it is on the right. A verifier
   recomputes the leaf, verifies the proof against `rootHash` and the checkpoint signature. This is what a Rekor or
   SCITT inclusion proof provides, in the smallest interoperable shape, and it is the form `require_anchor` accepts.
 - **`signed-timestamp`**: the pinned `log:<name>` key signs `{log, entryId, integratedTime, receipt: {sha256 over
-  the anchor-less body}}` with payload type `application/vnd.vsla.receipt-timestamp+json`. It proves that this
+  the anchor-less body}}` with payload type `application/vnd.vsla.receipt-timestamp+json` (the signature is over `PAE(payloadType, canonical({log, entryId, integratedTime, receipt}))`). It proves that this
   receipt body existed by `integratedTime` on the word of that key, like an RFC 3161 token, and nothing about
   append-only-ness or about what else the log holds. A verifier accepts it for `require_anchor` only by explicit
   policy (`accept_timestamp_anchor`).
@@ -308,11 +308,13 @@ harness) triple against its allowlist ([VSLA-V-6](requirements.md)).
 
 | Type | What the measurement is | Where the bindings live | Reference measurement comes from |
 |---|---|---|---|
-| `sev-snp` | the launch digest of the guest image (firmware, kernel, initrd, cmdline) | `REPORT_DATA = SHA-256(quote_body)`, where `quote_body` is the canonical JSON `{type, measurement, measures, enclaveKey, harness, weights, sandbox}` the reference adapter signs, so every adapter derives one encoding; weights and harness loaded through a dm-verity root hash in the measured cmdline | a reproducible guest image whose launch digest the operator publishes and the verifier allowlists |
+| `sev-snp` | the launch digest of the guest image (firmware, kernel, initrd, cmdline) | `REPORT_DATA = SHA-256(quote_body)`, where `quote_body` is the canonical JSON `{type, measurement, measures, enclaveKey, harness, weights, sandbox}` the reference adapter signs (encoded as set out under the table), so every adapter derives one encoding; weights and harness loaded through a dm-verity root hash in the measured cmdline | a reproducible guest image whose launch digest the operator publishes and the verifier allowlists |
 | `tdx` | MRTD plus RTMRs | the same digest in `REPORTDATA`; RTMR extension records the dm-verity root | as above |
 | `nitro` | PCR0..PCR8 of the enclave image | the same digest in the attestation document's `user_data` | the enclave image's PCRs |
 | `two-operator` | the two hosts' agreed manifest | each host signs the same body; both signatures in `quote`, `;`-joined; `coSigners` names both roots, which MUST be two distinct pinned roots (one root listed twice is one operator) | the manifest digest both hosts logged, and the allowlist entry MAY name the co-signer set |
 | `signed-quote` | an operator-declared value | a pinned root key signs the canonical body `{type, measurement, measures, enclaveKey, harness, weights, sandbox}` | the verifier's allowlist |
+
+The `quote_body` is the RFC 8785 canonical JSON of an object with these members: `type`, the statement's `environment.type`; `measurement`, the statement's `{algorithm, value}` object as it is; `measures`, the statement's list sorted; `enclaveKey`, the 64 hex characters of the enclave public key without the `ed25519:` prefix; `harness`, the 64-hex SHA-256 of the harness; `weights`, the sorted list of the 64-hex SHA-256 of every weight digest in the MBOM; and `sandbox`, the 64-hex SHA-256 of the sandbox image. In the `signed-quote` form, `quote` is the base64 Ed25519 signature, by the pinned `root:` key, over those canonical bytes themselves (no PAE).
 
 The `signed-quote` form is the reference adapter and a test fixture: it proves only that a pinned root key
 signed the bindings, and a production verifier MUST NOT allowlist a `signed-quote` measurement. (The anchor's
