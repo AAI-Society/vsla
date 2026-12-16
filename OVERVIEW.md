@@ -214,7 +214,7 @@ including the limits VSLA inherits (attestation is not correctness; reputation h
 Releases are published on the [GitHub releases page](https://github.com/AAI-Society/vsla/releases). Each release has the wheel and source archive, the schema, examples and negative vectors, the specification, both papers and a `SHA256SUMS` file. Install the verifier from a release wheel:
 
 ```bash
-pip install https://github.com/AAI-Society/vsla/releases/download/v1.0.0/vsla-1.0.0-py3-none-any.whl
+pip install https://github.com/AAI-Society/vsla/releases/download/v1.1.0/vsla-1.1.0-py3-none-any.whl
 vsla-verify statement.dsse.json --keyring keyring.json
 ```
 
@@ -260,7 +260,7 @@ The service holds signing keys and never accepts one. It signs only with `finder
 
 ## Status and releases
 
-The specification is v1.0, revision 5 (December 2026). The Python package `vsla` is version 1.0.0; the
+The specification is v1.0, revision 5 (December 2026). The Python package `vsla` is version 1.1.0; the
 changes between revisions are in [CHANGELOG.md](CHANGELOG.md), the requirements a verifier or platform must meet
 are in [spec/v1.0/conformance.md](spec/v1.0/conformance.md), and how changes are proposed and accepted is in
 [CONTRIBUTING.md](CONTRIBUTING.md) and [GOVERNANCE.md](GOVERNANCE.md). Vulnerabilities in a system built on VSLA
