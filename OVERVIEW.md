@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="assets/banner.svg" alt="vsla: on what basis should one machine believe another machine's bug report?" width="100%">
-</p>
-
 <h3 align="center">Supply-chain Levels for Machine-to-Machine Vulnerability Disclosure.</h3>
 
 <p align="center">
@@ -56,8 +52,6 @@ received it. Those are the things a machine receiver has to decide on, a thousan
 
 ## The ladder
 
-<p align="center"><img src="figures/fig-ladder.svg" width="860" alt="The VSLA ladder"></p>
-
 | Level | One line | What it does to the threats |
 |---|---|---|
 | **L0 Unattested** | an email, an issue, a scanner dump | nothing; trust is whoever sent it |
@@ -71,26 +65,18 @@ sets the level. Every check is **external** (against a pinned key, an expectatio
 own, or the receiver's own execution) or **structural** (the statement against itself); only external checks
 separate the levels.
 
-<p align="center"><img src="figures/fig-pillars.svg" width="860" alt="Three pillars, three levels"></p>
-
 ## Two tracks
 
 "The bug is real" and "the fix is correct" are different claims, so they get different ladders with the same
 scale, as SLSA split Build from Source. A disclosure reports both: *Finding L2 · Patch L2*.
 
-<p align="center"><img src="figures/fig-tracks.svg" width="860" alt="Two tracks"></p>
-
 ## How a disclosure flows
-
-<p align="center"><img src="figures/fig-flow.svg" width="900" alt="Disclosure flow with VSLA"></p>
 
 The finder **claims** a level in its statement. The platform **verifies** one: signature, Merkle root and verify
 leaf, its own re-execution of the reproduction at the subject revision with its own classifier, the declared
 channel, the ledger's countersignatures against the keys it pins, the environment quote against its
 allowlist. The maintainer **countersigns the outcome**, which lands in the finder's ledger and raises or lowers
 its score for next time.
-
-<p align="center"><img src="figures/fig-verified.svg" width="760" alt="Claimed is not verified"></p>
 
 ## What a statement looks like
 
@@ -99,15 +85,11 @@ An [in-toto Statement v1](https://github.com/in-toto/attestation) with predicate
 RFC 8785 canonical JSON. Digests go in; bodies stay out, and in the **embargoed profile** the test path, command
 and files touched are digests too, so that form of the statement reveals nothing while the case is open.
 
-<p align="center"><img src="figures/fig-attestation.svg" width="900" alt="Anatomy of a VSLA statement"></p>
-
 The transcript is committed with an RFC 6962 Merkle tree: one leaf per model turn, tool call and verification
 step; leaf 0 measures the harness and a verify leaf records the test run. A finder can prove one turn with an
 inclusion proof without releasing the prompts; a turn edited, dropped or reordered **after signing** changes the
 root as visibly as a forged one. A turn omitted before signing does not, and only a recorder inside a measured
 harness (L3) can attest completeness.
-
-<p align="center"><img src="figures/fig-merkle.svg" width="860" alt="Merkle-rooted transcript"></p>
 
 The platform's countersignature is a separate **receipt**, a DSSE envelope with its own payload type over
 `{statement digest, channel, received at, re-execution}`, where re-execution carries the platform's status, its
@@ -123,14 +105,10 @@ extends the one it saw last time, and recomputes the score. Duplicates and withd
 non-authoritative release, a retracted patch or a fork zeroes the score; the floor has a minimum age so two
 colluding keys cannot reach L2 on day zero.
 
-<p align="center"><img src="figures/fig-history.svg" width="860" alt="Trust history ledger"></p>
-
 The [rubric](spec/v1.0/trust-rubric.md) is six lines of arithmetic so that two platforms compute the same
 number from the same ledger, and it lists the ways it can be gamed and what it does about each.
 
 ## Where each threat stops
-
-<p align="center"><img src="figures/fig-threats.svg" width="860" alt="Where each threat stops"></p>
 
 The full table of 28 threats, with residual risks, is in [threats.md](spec/v1.0/threats.md). Three words are used
 precisely: *defeated* (detected mechanically, treated as L0), *mitigated* (costlier, still possible) and
@@ -139,8 +117,6 @@ Prompt injection is mitigated at every level and eliminated at none; a hunter th
 scope by construction.
 
 ## Level 3 environments
-
-<p align="center"><img src="figures/fig-tee.svg" width="900" alt="Level 3 environments"></p>
 
 Either a hardware TEE (SEV-SNP, TDX, Nitro) or a two-operator split, where the signing key is a 2-of-2 group across independently
 owned hosts, satisfies the Environment pillar at L3. They are different trust statements ("not the operator"
