@@ -42,8 +42,15 @@ Changelog = "https://github.com/AAI-Society/vsla/blob/main/CHANGELOG.md"
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 
+[project.scripts]
+vsla-verify = "vsla.verifier:main"
+
 [tool.setuptools]
-py-modules = []
+package-dir = {"" = "src", "vsla_schema" = "schema"}
+packages = ["vsla", "vsla_schema"]
+
+[tool.setuptools.package-data]
+vsla_schema = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

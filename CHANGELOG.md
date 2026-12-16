@@ -14,6 +14,9 @@ Changes in preparation by the maintainers' working group. This list was written 
 - Supported-versions table and response steps in SECURITY.md.
 
 ### Changed
+- `README.md` is now diagrams only (banner, links and the 17 figures); the former README text, including the install steps, is in `OVERVIEW.md`.
+- The reference verifier is an installable package, `vsla` (`src/vsla/verifier.py`), with a `vsla-verify` command; `tools/vsla_verify.py` remains as a wrapper. The predicate schema ships inside the wheel as `vsla_schema`.
+- A tag `vX.Y.Z` builds the wheel, sdist, schema, examples, negative vectors, specification and both papers into a draft GitHub release (`.github/workflows/release.yml`).
 - The design paper in `paper/vsla.tex` is now the revision-5 design paper (BLUF framing, worked example, conformance section, 28-threat figure, formal appendix); `paper/vsla.docx` and `paper/build_docx.py` are removed and the paper builds with `pdflatex`.
 - Spec status no longer says "draft"; spec v1.0 is at revision 5.
 - `paper/build-design-paper.sh` and `paper/build-formal-paper.sh` each build one paper.
