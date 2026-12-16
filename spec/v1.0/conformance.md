@@ -18,7 +18,7 @@ A conformance claim names a **role**, a **track** and a **level**.
 - **Level** is L1, L2 or L3. A level is a floor: a claim at level *n* includes every requirement of the levels below *n*. A level is met on a track only when every requirement at or below it is met on every pillar ([requirements](requirements.md)). A requirement marked `all` applies at every level.
 - A requirement marked SHOULD (F-21 below L3, F-23, P-19) is not a condition of the claim; F-21 is a condition at L3.
 - L0 is the absence of a statement and is not claimed.
-- A verifier that has no environment adapter cannot verify L3: it reports at most L2 for a statement that claims L3 ([VSLA-V-2](requirements.md); `test_claimed_l3_verifies_lower_without_adapter_or_ledger`). It can still conform at L2.
+- A verifier that has no environment adapter cannot verify L3: it reports no higher than L2 for a statement that claims L3 ([VSLA-V-2](requirements.md); `test_claimed_l3_verifies_lower_without_adapter_or_ledger`). It can still conform at L2.
 
 ## What each role must do
 
@@ -41,7 +41,7 @@ A conformant verifier reports a verified level together with the level of each p
 Finding L2 (Evidence L2 · Identity L2 · Environment L2, api-served)
 ```
 
-and records the same in the receipt's audit record and the ledger entry. When the statement carries `description`, it adds the format and `checked` or `unchecked`: `Finding L2 (Evidence L2 · Identity L2 · Environment L2, api-served; description vulnspec, checked)`. The level is the minimum across pillars and is a single word; a policy may gate on a pillar, and no interface may describe a disclosure by a pillar level without the verified level beside it. The verifier also reports which check failed first on each pillar and whether each check was external or structural (V-2). The reference verifier produces this form in `Result.summary()` and prints it on the CLI's final line (`test_result_reports_the_pillar_vector`). The `description` suffix is not implemented in the reference verifier (see V-10 below).
+and records the same in the receipt's audit record and the ledger entry. When the statement carries `description`, it adds the format and `checked` or `unchecked`: `Finding L2 (Evidence L2 · Identity L2 · Environment L2, api-served; description vulnspec, checked)`. The level is the minimum across pillars and is a single word; a policy can gate on a pillar, and no interface is allowed to describe a disclosure by a pillar level without the verified level beside it. The verifier also reports which check failed first on each pillar and whether each check was external or structural (V-2). The reference verifier produces this form in `Result.summary()` and prints it on the CLI's final line (`test_result_reports_the_pillar_vector`). The `description` suffix is not implemented in the reference verifier (see V-10 below).
 
 ## Conformance claim template
 
@@ -88,7 +88,7 @@ All 52 requirement ids of [requirements.md](requirements.md). "Tests" lists the 
 | VSLA-F-3 | L1 | The MBOM MUST list every model that produced or filtered content on the path to the finding, with role, ... | `test_mbom_models_need_a_weight_digest_or_unmeasured` | NV-05 | tested |
 | VSLA-F-4 | L1 | The transcript MUST be committed as an RFC 6962 Merkle root over ordered leaves, one leaf per model turn and ... | `test_merkle_tamper_and_inclusion`, `test_verify_leaf_must_match_reproduction` | NV-12 | tested |
 | VSLA-F-5 | L1 | The reproduction MUST have been executed by code (a test runner, not a model's assertion that it ran) | `test_reproduction_must_be_code_and_a_classified_security_failure` | NV-01, NV-02 | tested |
-| VSLA-F-6 | L1 (Patch) | On the Patch track the statement MUST additionally contain the diff digest, the files touched (or their ... | `test_patch_track_needs_apply_reproduction_and_suite_to_succeed` | NV-11 | tested |
+| VSLA-F-6 | L1 (Patch) | On the Patch track the statement MUST also contain the diff digest, the files touched (or their ... | `test_patch_track_needs_apply_reproduction_and_suite_to_succeed` | NV-11 | tested |
 | VSLA-F-7 | L1 | The finder MUST treat the codebase, the report and tool outputs as untrusted input (wrap, scan, and execute a ... | none | none | not yet tested: finder behaviour; the verifier reads `injection` as a record and does not check it |
 | VSLA-F-8 | L1 | The finder MUST have a stable identity: an Ed25519 key pair whose public key is published by the operator and ... | `test_finder_is_identified_by_one_key_operator_harness_and_basis` | NV-09 | tested |
 | VSLA-F-9 | L1 | The statement MUST name the operator accountable for the finder and the harness (name, version, digest) that ran it | `test_finder_is_identified_by_one_key_operator_harness_and_basis` | NV-07 | tested |

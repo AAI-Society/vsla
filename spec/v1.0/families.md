@@ -53,7 +53,7 @@ questions above; at least one registered description format for it; an entry in 
 schema's `family` enumerations (the predicate's `description.family` and the ledger entry's `family`).
 
 No family other than `software` is defined. A finding about a model's behaviour or weights is the obvious next
-candidate, and it is hard: the affected set is every model derived from some weights, the condition is a rate over
+candidate, and it is hard: the affected set is every model derived from a given set of weights, the condition is a rate over
 many inputs, and the reproduction is an evaluation, not a test that fails by assertion. The seven questions have
 not been tested against a second family.
 
@@ -98,7 +98,7 @@ and a record-digest rule; at least one implementation that computes both; and te
 two digests). An entry that does not yet meet these is listed with `status: "proposed"`, and a statement MAY name
 it; `status: "registered"` says the criteria are met.
 
-The same file lists the fact names a [prerequisite](provenance.md#prerequisites) may use.
+The same file lists the fact names a [prerequisite](provenance.md#prerequisites) can use.
 
 ### `report`
 
@@ -143,14 +143,14 @@ A record of any degree of formality is acceptable. The table below says which pa
 
 These apply when the description is of a format whose registry entry defines static checks, and the platform
 implements the format ([VSLA-P-19](requirements.md)). Each is the platform's own check, made against its own
-checkout, and each goes in the receipt's `reexecution.description`. None raises a level by itself; a policy may
+checkout, and each goes in the receipt's `reexecution.description`. None raises a level by itself; a policy can
 gate on them.
 
 | Check | What the platform does | What it shows | What it does not show |
 |---|---|---|---|
 | Static checks before the sandbox | Validates the record, then confirms at the subject revision that each named file has the stated blob id, each function exists, each line range lies inside its function, and each call is on its stated line | The description matches the code it claims to describe | That the described behaviour is a vulnerability |
 | Location coverage (`touchedLocation`) | During its re-execution, measures whether the test executed the vulnerable location the record names | The test exercises the code the description is about | That the test proves the flaw; it is still the finder's test |
-| Control from the record | MAY use the control revision the record names, as it may use `introducedIn` | Nothing new; it saves the platform a search | The platform still chooses its control |
+| Control from the record | MAY use the control revision the record names, as it can use `introducedIn` | Nothing new; it saves the platform a search | The platform still chooses its control |
 | Patch touches the location (`touchesLocation`) | Compares the diff's files with the record's vulnerable locations | The fix is where the flaw was said to be, or is visibly somewhere else | That the fix is complete |
 | Review per stated flow (`flowReview`) | Gives its reviewer the record's flows and records a verdict per flow | Which stated routes to the flaw the diff closes | Routes the record did not state |
 

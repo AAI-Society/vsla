@@ -9,14 +9,14 @@ level on each.
 Every level is judged on three **pillars**. A level is granted only when all three pillars meet it; the
 weakest pillar sets the level. Because a minimum hides which pillar set it, a verifier reports the level with each
 pillar's level beside it and what the Environment level rests on, for example
-`Finding L2 (Evidence L2 · Identity L2 · Environment L2, api-served)`, and a policy may gate on a pillar by
+`Finding L2 (Evidence L2 · Identity L2 · Environment L2, api-served)`, and a policy can gate on a pillar by
 itself ([VSLA-V-9](requirements.md)).
 
 | Pillar | The question it answers | What it is made of |
 |---|---|---|
 | **Evidence** | Is the bug real, and would it be real for anyone who looked? | executable reproduction, transcript commitment, model bill of materials |
 | **Identity** | Who says so, and what is their record? | finder key, operator, authorization basis, authoritative channel, trust ledger |
-| **Environment** | Could anyone, including the operator, have tampered with the finder? | serving mode, measured harness, attested weights, enclave or two-operator split |
+| **Environment** | Can anyone, including the operator, have tampered with the finder? | serving mode, measured harness, attested weights, enclave or two-operator split |
 
 <p align="center"><img src="../../figures/fig-pillars.svg" width="820" alt="Three pillars, three levels"></p>
 
@@ -80,13 +80,13 @@ it can read, rate-limit and revoke per identity; a cost on flooding and a record
 and a timeline of who knew what, when, that is as good as the platform's clock and better when anchored.
 
 What L2 does not buy: assurance about the model itself, or about the transcript's completeness. The operator
-could still have substituted, quantized, fine-tuned or backdoored the weights, or run the signing key outside
-the real pipeline. Nor does L2 mean a patch may be merged unread on a security-sensitive surface: a level is
+can still have substituted, quantized, fine-tuned or backdoored the weights, or run the signing key outside
+the real pipeline. Nor does L2 mean a patch can be merged unread on a security-sensitive surface: a level is
 evidence about this disclosure, not a prediction about the next.
 
 ## L3 · Hardened
 
-*"The finder ran where no one, including its operator, could reach in."*
+*"The finder ran where no one, including its operator, can reach in."*
 
 Everything in L2, plus:
 

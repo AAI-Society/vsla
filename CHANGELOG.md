@@ -14,7 +14,7 @@ Changes in preparation by the maintainers' working group. This list was written 
 - Supported-versions table and response steps in SECURITY.md.
 
 ### Changed
-- `README.md` is now diagrams only (banner, links and the 17 figures); the former README text, including the install steps, is in `OVERVIEW.md`.
+- `README.md` is now the banner, a contents table of every document, four short paragraphs and the 17 figures; the former README text, including the install steps, is in `OVERVIEW.md`.
 - The reference verifier is an installable package, `vsla` (`src/vsla/verifier.py`), with a `vsla-verify` command; `tools/vsla_verify.py` remains as a wrapper. The predicate schema ships inside the wheel as `vsla_schema`.
 - A tag `vX.Y.Z` builds the wheel, sdist, schema, examples, negative vectors, specification and both papers into a draft GitHub release (`.github/workflows/release.yml`).
 - The design paper in `paper/vsla.tex` is now the revision-5 design paper (BLUF framing, worked example, conformance section, 28-threat figure, formal appendix); `paper/vsla.docx` and `paper/build_docx.py` are removed and the paper builds with `pdflatex`.
@@ -34,7 +34,7 @@ Changes in preparation by the maintainers' working group. This list was written 
 - Optional typed `description` in the predicate, with `subject[0]` restated as the description format's identity digest.
 - Registry of description formats ([schema/description-formats.json](schema/description-formats.json)).
 - Platform checks of a structured description (VSLA-P-19) in the receipt.
-- Reproduction prerequisites (`reproduction.requires`, VSLA-F-23) and a sixth re-execution status, `not-applicable`, on which a `false-positive` may not rest.
+- Reproduction prerequisites (`reproduction.requires`, VSLA-F-23) and a sixth re-execution status, `not-applicable`, on which a `false-positive` cannot rest.
 
 ### Compatibility
 - Every addition is optional and no level changes. A statement written before revision 5 verifies as before. A verifier holding the earlier schema fails E1 on a statement that uses an addition. The reference verifier does not yet implement a description format other than `report`.
@@ -76,7 +76,7 @@ Revision after two adversarial reviews of the first draft.
 - The receiver's own classifier, coverage check and review replace the finder's flags at L2.
 - Trust rubric v1.3.
 - Receipt and ledger entry are DSSE envelopes over RFC 8785 JSON.
-- The enclave key is derived from the quote rather than pinned; API-served models cap the Environment pillar at L2.
+- The enclave key is derived from the quote, not pinned; API-served models cap the Environment pillar at L2.
 
 ### Added
 - Isolation, admission, scope, authorization, profile and key-lifecycle requirements.

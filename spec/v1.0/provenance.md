@@ -113,7 +113,7 @@ description change without the finding changing (a fix lands, a check is added),
 
 ### Prerequisites
 
-Some flaws occur only under conditions a sandbox may not have: a CPU feature, an architecture, a runtime setting, a
+A flaw can occur only under conditions that a sandbox can lack: a CPU feature, an architecture, a runtime setting, a
 kernel version. Without a way to say so, a platform whose sandbox lacks the condition runs the finder's test, sees it
 pass, and has grounds for a `false-positive`. `reproduction.requires` states the conditions
 ([VSLA-F-23](requirements.md)):
@@ -127,7 +127,7 @@ Each prerequisite is a fact name, an operator (`equals`, `not-equals`, `contains
 value. Fact names are listed in [`/schema/description-formats.json`](../../schema/description-formats.json). The
 platform evaluates each against **its own sandbox** before it re-executes:
 
-- every prerequisite satisfied: it re-executes as it would have;
+- every prerequisite satisfied: it re-executes as before;
 - one not satisfied: the re-execution status is `not-applicable`, and `unmetRequirement` names the fact;
 - one that names a fact the platform does not know: unknown is not satisfied and not refuted, and the status is
   `not-attempted`.
@@ -252,7 +252,7 @@ Each entry is a DSSE envelope with `payloadType` `application/vnd.vsla.ledger-en
 
 The ledger's leaves are the canonical bytes of each envelope, so the root commits to the signatures as well as
 the bodies. **The finder's operator owns the index**: it appends entries in the order it receives them, and no
-countersigned entry carries a sequence number, because a number assigned by one of several independent writers from
+countersigned entry carries a sequence number, because a number assigned by one of the independent writers from
 the snapshot each was shown is how logs fork (revision 3 did this, and two honest platforms closing cases for one
 finder collided). A finder keeps **one ledger per track**; every outcome entry names the finder's key (or a
 predecessor in its successor chain) in `finder` and the track in `track`, and a verifier drops entries that name
@@ -282,7 +282,7 @@ finder key, the track, and the digest of the countersigned entry; no project, st
 that pins the log requires the finder to open every commitment under its key chain. A trimmed ledger is then a
 `ledger-fork` at every platform that pins the log, not only at the one that wrote the omitted entry, and each entry
 has a third party's time instead of its countersigner's. The log shows that a finder key has entries on a track, and
-when; a countersigner may batch or delay commitments to blur that. Without a pinned outcome log a platform should
+when; a countersigner can batch or delay commitments to blur that. Without a pinned outcome log a platform should
 read a ledger as evidence about the finder's history *with the countersigners it has pinned*, which is also what the
 rubric computes, and as a favourable sub-history at that: nothing shows it is complete.
 
@@ -325,8 +325,8 @@ signed the bindings, and a production verifier MUST NOT allowlist a `signed-quot
 `signed-timestamp` form is in the same category: a named reference form that a policy must opt into.) A verifier whose adapter for the named type is missing fails N3, and the reference
 verifier implements only `signed-quote`. The launch digest of a confidential VM does not cover tens of
 gigabytes of weights loaded after boot, which is why the bindings go through `REPORT_DATA` and a measured
-integrity root rather than the launch digest itself, and why a reference measurement without a reproducible
-image means only "some VM ran under SEV-SNP".
+integrity root, not the launch digest itself, and why a reference measurement without a reproducible
+image means only "a VM ran under SEV-SNP".
 
 **What L3 proves.** That the statement was signed by a key that exists only inside an environment whose
 measurement the verifier allowlisted, running the harness and weights the statement names. It does not prove

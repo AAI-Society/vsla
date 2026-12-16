@@ -38,9 +38,9 @@ project's test suite passing.
 | L2 | The **receiving platform** re-ran all three executions and ran its **own adversarial review** on a model family different from every patcher in the MBOM, over the diff and test output only, with the verdict in the receipt; the platform computed `scope: source-only` from the diff (a change to build, CI, fixtures, binaries, manifests or release tooling caps the track at L1); countersigned; ledger floor met |
 | L3 | Patch produced and verified inside the attested environment; the reviewer model is in the MBOM and attested too |
 
-The Patch track is the one that matters for the question maintainers actually ask of machine-generated
+The Patch track is the one that matters for the question maintainers ask of machine-generated
 patches ("do I have to read this carefully, or can I merge it?"), and it is the track the pilots in the
 paper measure. The honest answer VSLA gives is narrower than "merge it": Patch L2 means less review is needed
 to confirm that the fix closes the finding and passes the suite; it never means a change to a
-security-sensitive surface may be merged unread. The finder's own `patch.review` is carried for context and
+security-sensitive surface can be merged unread. The finder's own `patch.review` is carried for context and
 satisfies nothing.
