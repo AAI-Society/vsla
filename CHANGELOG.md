@@ -4,6 +4,8 @@ All notable changes to the specification, schema, reference verifier and package
 
 ## [Unreleased]
 
+- `README.md` has a "What ships" table of the components in this repository.
+
 ## [Package 1.1.0] - 2026-12-16
 
 Specification v1.0 revision 5 gains the Conventions section in verification.md and the signing details in provenance.md; the revision number is unchanged. New in the package: the producer library and `vsla-build`, the gRPC service and Python SDK (extra `grpc`), and the Go verifier in `implementations/go`.

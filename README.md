@@ -58,6 +58,27 @@
 
 Coordinated vulnerability disclosure was designed for people with inboxes and a 90-day clock. Both ends are now machines: scanners, fuzzers and research agents find bugs at machine speed, and maintainers answer with agents that triage, reproduce, patch and publish. A signed email proves who sent a report. It does not prove the bug is real, that the model named did the work, that the account of the work is complete, or when the maintainer received it. VSLA gives the receiving machine a way to decide how far to trust the sending one.
 
+## What ships
+
+Release [v1.1.0](https://github.com/AAI-Society/vsla/releases/tag/v1.1.0) carries every item below.
+
+| Item | Where | What it does |
+|---|---|---|
+| Specification v1.0, revision 5 | [spec/v1.0](spec/v1.0/README.md) | levels, 52 requirements, 28 threats, provenance formats, the verification procedure with its 16 checks, the trust rubric, conformance |
+| Predicate schema | [schema](schema/vsla-provenance-v1.schema.json) | JSON Schema for `https://vsla.dev/provenance/v1` |
+| Signed examples | [schema/examples](schema/examples/README.md) | both tracks at all three levels, with keyrings, ledgers, receipts and an outcome log |
+| Negative vectors | [schema/negative](schema/negative/README.md) | 20 statements a verifier must not accept at the level they claim |
+| Reference verifier | [src/vsla/verifier.py](src/vsla/verifier.py) | Python package `vsla`: `from vsla import verify, Keyring`, and the `vsla-verify` command |
+| Producer library | [src/vsla/build.py](src/vsla/build.py) | `Transcript` and `Disclosure` record a run, build the statement, check the schema and sign; the `vsla-build` command |
+| gRPC service and SDK | [proto/vsla/v1/vsla.proto](proto/vsla/v1/vsla.proto) | seven operations behind `vsla-serve`; the Python client is `vsla.client.Client`; other languages generate a client from the proto; install with `pip install "vsla[grpc]"` |
+| Second verifier | [implementations/go](implementations/go/README.md) | Go verifier written from the specification; agrees with the reference on all 26 test inputs; 28 specification gaps it found, all answered in the text |
+| Differential test | [tools/differential.py](tools/differential.py) | runs both verifiers on the examples and vectors and compares them check by check |
+| Example and vector generators | [tools](tools) | `make_examples.py`, `make_negative.py` |
+| Papers | [paper](paper/README.md) | the design paper and the formal paper, as PDF and LaTeX, with one build script each |
+| Release workflow | [.github/workflows](.github/workflows/release.yml) | a tag `vX.Y.Z` builds the wheel, source archive, schema, vectors, specification and both papers into a draft release |
+
+Not shipped: hardware quote adapters (SEV-SNP, TDX, Nitro), so level 3 is reachable only with the `signed-quote` test environment; a sandbox that re-executes a test; a hook into an agent framework.
+
 ## The ladder
 
 <p align="center"><img src="figures/fig-ladder.svg" width="860" alt="The VSLA ladder"></p>
