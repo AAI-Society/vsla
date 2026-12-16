@@ -154,7 +154,7 @@ quote, never pinned. Any api-served model in the MBOM caps the pillar at L2.
 git clone https://github.com/AAI-Society/vsla && cd vsla
 python -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/python tools/make_examples.py          # fresh keys, real signatures, both tracks at every level
-.venv/bin/python tools/vsla_verify.py schema/examples/finding-l3.dsse.json \
+.venv/bin/vsla-verify schema/examples/finding-l3.dsse.json \
     --keyring schema/examples/keyring.json --expectations schema/examples/expectations.json \
     --report schema/examples/report.json --leaves schema/examples/leaves.json \
     --ledger schema/examples/ledger.json --receipt schema/examples/finding-l3.receipt.dsse.json \

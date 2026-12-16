@@ -15,7 +15,7 @@ labels: bug
 
 **Threat id from spec/v1.0/threats.md, if one applies** (for example T7):
 
-**Steps to reproduce** (the exact `tools/vsla_verify.py` command line, and the inputs):
+**Steps to reproduce** (the exact `vsla-verify` command line, and the inputs):
 
 **Failing test** (a pytest function that fails today and passes once fixed; or say why you cannot provide one):
 

@@ -105,7 +105,7 @@ platforms, and because its receipts name the sandbox isolation class and status 
 
 ## What the reference verifier implements
 
-`tools/vsla_verify.py` implements every check above for the default description format, `report`. It does not yet
+`src/vsla/verifier.py` implements every check above for the default description format, `report`. It does not yet
 read `description` (revision 5): it computes no identity digest other than the report's, so a statement that names
 another format verifies E3 structurally when no report is supplied and fails E3 when the description is supplied in
 the report's place; it does not add the description to the level line (V-9) and does not filter ledger entries by
