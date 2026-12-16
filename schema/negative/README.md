@@ -44,4 +44,4 @@ it has a conformance gap at that requirement. They are not a fuzzing corpus.
 | `ops` | edits to the statement: `set` or `delete` at a dotted path (integers index lists) |
 | `inputs` | edits to the verifier inputs: `drop` (inputs not supplied), `set.expected_intake`, `file_ops` (edits to a side file), `ledger_head` (truncate the ledger), `use_ledger` (a different ledger file), `no_quote_verifier` |
 | `expect.verified` | the level a conformant verifier reports |
-| `expect.fails` | check ids that MUST fail; others may fail too, because one edit can break several checks |
+| `expect.fails` | check ids that MUST fail; other checks can fail too, because one edit can break more than one check |

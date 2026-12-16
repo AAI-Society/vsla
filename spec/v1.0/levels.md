@@ -9,7 +9,7 @@ level on each.
 Every level is judged on three **pillars**. A level is granted only when all three pillars meet it; the
 weakest pillar sets the level. Because a minimum hides which pillar set it, a verifier reports the level with each
 pillar's level beside it and what the Environment level rests on, for example
-`Finding L2 (Evidence L2 · Identity L2 · Environment L2, api-served)`, and a policy may gate on a pillar by
+`Finding L2 (Evidence L2 · Identity L2 · Environment L2, api-served)`, and a policy can gate on a pillar by
 itself ([VSLA-V-9](requirements.md)).
 
 | Pillar | The question it answers | What it is made of |
@@ -80,8 +80,8 @@ it can read, rate-limit and revoke per identity; a cost on flooding and a record
 and a timeline of who knew what, when, that is as good as the platform's clock and better when anchored.
 
 What L2 does not buy: assurance about the model itself, or about the transcript's completeness. The operator
-could still have substituted, quantized, fine-tuned or backdoored the weights, or run the signing key outside
-the real pipeline. Nor does L2 mean a patch may be merged unread on a security-sensitive surface: a level is
+can still have substituted, quantized, fine-tuned or backdoored the weights, or run the signing key outside
+the real pipeline. Nor does L2 mean a patch can be merged unread on a security-sensitive surface: a level is
 evidence about this disclosure, not a prediction about the next.
 
 ## L3 · Hardened

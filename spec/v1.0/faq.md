@@ -1,6 +1,6 @@
 # FAQ
 
-**Why not just sign the report?**
+**Why not sign the report?**
 A signature proves who sent a report, not that the bug is real, not that the model named did the work, not
 that the account of the work is complete, and not when the maintainer received it. L1 binds all of those; L2
 adds the receipt and the record; L3 adds the environment. A signed report is L0 with a signature.
@@ -20,7 +20,7 @@ for the same reasons: when a model turns out to be bad (a backdoored fine-tune, 
 security reasoning), every finding it touched needs to be found. An SBOM answers "which builds used log4j";
 an MBOM answers "which disclosures used that model". It is a traceability device, not a detector.
 
-**Why a Merkle tree over the transcript rather than one hash?**
+**Why a Merkle tree over the transcript instead of one hash?**
 A finder can reveal one leaf (the verification step) with an inclusion proof and keep the prompts private;
 a platform can check a partial release; and editing, reordering or dropping a turn after the root is signed
 is as visible as forging one. One hash gives tamper evidence only when the whole transcript is released.
@@ -35,7 +35,7 @@ and the receiver's clock is only as good as the transparency log it anchors the 
 
 **If the receiver re-runs the test anyway, what does the statement give it?**
 Less on the Evidence pillar than a SLSA consumer gets from build provenance, and the spec does not pretend
-otherwise. The platform that re-executes learns from Evidence L2 what it did itself. What it could not produce is the
+otherwise. The platform that re-executes learns from Evidence L2 what it did itself. What it cannot produce is the
 transcript commitment, the MBOM and the countersigned ledger, so for a direct receiver the statement's value is mostly
 on the Identity pillar: whom to re-execute first, how much admission to grant, which lane. The Evidence pillar pays off
 downstream: a maintainer who reads a platform's receipt instead of running the test, a coordinator without the code,
@@ -49,7 +49,7 @@ except through a maintainer's direct countersignature. That is the bootstrap cos
 
 **Does presenting a ledger leak other platforms' cases?**
 Yes, to the platform it is presented to. VSLA-P-13 stops a platform from exposing a closed case's entry, but VSLA-F-11
-requires the finder to present every entry for the track, so platform B sees which countersigners (often named
+requires the finder to present every entry for the track, so platform B sees which countersigners (for example, named
 projects) closed which of the finder's cases, when, and with what outcome. Two partial answers are in the spec: B must
 treat those entries as confidential (P-13), and countersigners should not write `rejected` for a real issue a
 maintainer declines to fix. The full answer would be selective disclosure (present entries from countersigners B does
@@ -64,11 +64,11 @@ that its countersigner is not one B pins without learning who it is, and we have
 Bounties pay for findings and so reward volume and first-to-file. Maintainers of core infrastructure have
 rejected bounty programs for their projects because of the arguments they generate over breaking fixes and
 the way they distort volunteer pipelines. A ledger pays in nothing except trust, which is what a maintainer
-actually wants to know about a finder: do its findings tend to be real, and does it behave. A ledger is also
+wants to know about a finder: are its findings real, and does it behave. A ledger is also
 only as good as the countersigners the reader has pinned; presented to a bounty triager who pins none, it is a
 list of claims.
 
-**Can't a finder just build a ledger with two keys it controls, or borrow someone else's?**
+**Can't a finder build a ledger with two keys it controls, or borrow someone else's?**
 It can build the entries. A verifier counts only countersigners it has pinned, per operator, so those entries
 count for nothing at any platform that did not choose to trust those keys; the floor also has a minimum age.
 A borrowed ledger counts for nothing either: every entry names the finder key and the track it was earned on,
@@ -80,7 +80,7 @@ that "two countersigners" is a floor on distinct pinned keys, not on independenc
 Public weights can still be swapped, fine-tuned or quantized by the operator between download and inference,
 and the operator's harness decides what the model sees. L3 is not about secrecy of the weights; it is about
 the receiver being able to check that *these* weights, in *this* harness, under *this* policy produced the
-statement, with a signing key that could not have been used anywhere else. A TEE proves which bytes ran. It
+statement, with a signing key that cannot have been used anywhere else. A TEE proves which bytes ran. It
 does not prove the harness is honest (the receiver's measurement allowlist is where that judgement lives), it
 does not prove the operator fed the harness honest inputs, and it does not prove the weights behave well.
 
@@ -94,7 +94,7 @@ Use the two-operator form. It splits inference across two
 independently owned hosts with a 2-of-2 signing group, so no single operator, and no single vendor, can read,
 alter or sign alone; a verifier requires the two co-signers to be distinct pinned roots, because one root listed
 twice is one operator. That is a different trust statement from a hardware enclave ("neither of two operators"
-rather than "not the operator"), and VSLA treats either as satisfying the Environment pillar at L3 while
+instead of "not the operator"), and VSLA treats either as satisfying the Environment pillar at L3 while
 requiring the verifier to record which one it accepted.
 
 **Does the receiver's classifier stop a finder that fails on demand?**

@@ -20,7 +20,7 @@ be another. The platform is *authoritative* for a codebase when the codebase's m
 (in `SECURITY.md`, `security.txt`, or the package registry's metadata).
 
 **Maintainer.** The party with the authority to accept a patch into the codebase's authoritative
-distribution channel and to publish an advisory for it. May be a person, a team, or their operator agent.
+distribution channel and to publish an advisory for it. Can be a person, a team, or their operator agent.
 
 **Statement.** An [in-toto Statement v1](https://github.com/in-toto/attestation) whose predicate type is
 `https://vsla.dev/provenance/v1`, carried in a [DSSE](https://github.com/secure-systems-lab/dsse) envelope.
@@ -31,7 +31,7 @@ patch, with provider, name, version, serving mode, and (when known) weight diges
 analogue of an SBOM for the thinking that went into the disclosure.
 
 **Transcript.** The ordered sequence of model turns and tool calls that produced the finding. VSLA commits
-to it with a Merkle root; the leaf bodies may be sealed to one party.
+to it with a Merkle root; the leaf bodies can be sealed to one party.
 
 **Track.** A separate ladder for a separate claim. v1.0 defines the **Finding track** ("the bug is real") and
 the **Patch track** ("the fix is correct"). See [tracks](tracks.md).
