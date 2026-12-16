@@ -133,7 +133,7 @@ Coordinated vulnerability disclosure was designed for human correspondents. Incr
 both the party that reports a vulnerability and the party that receives the report are automated
 agents, and the receiver must decide, without human judgement and without a prior relationship,
 how much to trust what it has been sent. We present VSLA (Supply-chain Levels for
-Machine-to-Machine Vulnerability Disclosure), a graded framework, modelled on SLSA, for the provenance of machine-generated findings and patches. A VSLA statement is a signed in-toto attestation that binds a
+Machine-to-Machine Vulnerability Disclosure), a graded framework, modeled on SLSA, for the provenance of machine-generated findings and patches. A VSLA statement is a signed in-toto attestation that binds a
 finding to an exact code revision, to a model bill of materials, to a Merkle commitment to the
 agent's transcript, and to a reproduction that was executed by code. A receiver recomputes a
 \emph{verified level} in $\{0,1,2,3\}$ from keys and expectations that it pinned independently, from its
@@ -1573,7 +1573,7 @@ Part~(b) assumes that the verifier knows of the revocation.
 A \code{revoke} entry lives in the finder's ledger, and the ledger is presented by whoever holds the finder
 key; a thief will not present it. Revocations must therefore reach verifiers through a channel
 the key holder does not control, such as the platforms' mirrors or the shared log discussed after
-Proposition~\ref{prop:omission}. We modelled this by placing known revocations in the policy.
+Proposition~\ref{prop:omission}. We modeled this by placing known revocations in the policy.
 \end{remark}
 
 \subsection{Level 3: Attribution to a Measured Run}\label{sec:l3}
@@ -2036,7 +2036,7 @@ the word is worth anything to the people who merge the patches is for the pilots
 \section*{Acknowledgements}
 
 The authors thank Katie Moussouris (Luta Security) for a conversation on October 28, 2026 that
-inspired this work: the idea of a disclosure trust framework modelled on SLSA; the observation that
+inspired this work: the idea of a disclosure trust framework modeled on SLSA; the observation that
 review fatigue, and not discovery, is the binding constraint on machine-speed security; the argument
 that early mitigations impose testing costs on an ecosystem and expose vulnerabilities prematurely;
 the discussion of bounties and authoritative channels; and the suggestion of a partner-hosted pilot
