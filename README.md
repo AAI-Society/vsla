@@ -60,7 +60,7 @@ Coordinated vulnerability disclosure was designed for people with inboxes and a 
 
 ## What ships
 
-Release [v1.1.0](https://github.com/AAI-Society/vsla/releases/tag/v1.1.0) carries every item below.
+Release [v1.1.1](https://github.com/AAI-Society/vsla/releases/tag/v1.1.1) carries every item below.
 
 | Item | Where | What it does |
 |---|---|---|
