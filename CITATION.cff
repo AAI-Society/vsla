@@ -36,6 +36,7 @@ authors:
     affiliation: "Adelaide University"
   - family-names: Frasch
     given-names: Martin G.
+    affiliation: "Health Stream Analytics, LLC; University of Washington"
   - family-names: Bradford
     given-names: Phillip G.
     affiliation: "University of Connecticut"
@@ -49,8 +50,12 @@ authors:
   - family-names: Sharma
     given-names: Shreyansh
     affiliation: "Independent researcher"
+  - family-names: Darling
+    given-names: Richard
+    affiliation: "Independent researcher"
   - family-names: Sewell
     given-names: Ed
     affiliation: "VELOCITY AI Security Innovation Center"
   - family-names: Huang
     given-names: Ken
+    affiliation: "DistributedApps.ai"
