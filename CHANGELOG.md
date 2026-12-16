@@ -4,7 +4,13 @@ All notable changes to the specification, schema, reference verifier and package
 
 ## [Unreleased]
 
-- The design paper has 18 authors: Tricia Wang is added as last author, Ken Huang is third author, and Ravindra Annam, Martin G. Frasch, Angel Saad Gomez, Joel Hillier, Tricia Wang and Ken Huang have affiliations. The conflict-of-interest statement declares Joel Hillier's role at Certisyn, Inc. `CITATION.cff` and the formal paper's citation of the design paper match. The PDFs are rebuilt.
+## [Package 1.1.1] - 2026-12-16
+
+The papers and documents change; the package code and the specification are the same as in 1.1.0.
+
+- The design paper has 18 authors: Tricia Wang is added as last author, Ken Huang is third author, and Ravindra Annam, Martin G. Frasch, Angel Saad Gomez, Joel Hillier, Tricia Wang and Ken Huang have affiliations. Manish Bhatt is listed under Advanced AI Society. The conflict-of-interest statement declares Joel Hillier's role at Certisyn, Inc. `CITATION.cff` and the formal paper's citation of the design paper match. The PDFs are rebuilt.
+
+- "Modelled" is spelled "modeled" in both papers, `GOVERNANCE.md` and the threats figure.
 
 - Both papers describe the producer library, the gRPC service and SDK, the Go verifier and the 28 specification corrections; the design paper's test counts and conformance status are current (105 test functions, 133 cases; two verifiers, neither independent). The PDFs are rebuilt.
 
