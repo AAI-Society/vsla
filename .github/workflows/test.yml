@@ -22,6 +22,10 @@ jobs:
       # tests/test_reference.py generates its own examples into a pytest temp
       # directory (tools/make_examples.py <dir>), so no separate step is needed
       # and nothing is written into schema/examples.
+      - name: Check the generated gRPC stubs are current
+        run: |
+          tools/gen_proto.sh
+          git diff --exit-code -- src/vsla/v1
       - name: Run the tests
         run: python -m pytest -q
 
@@ -41,3 +45,9 @@ jobs:
           cd /tmp
           /tmp/vsla-venv/bin/python -c "import vsla, sys; print(vsla.__version__, vsla.verifier.SCHEMA_PATH)"
           /tmp/vsla-venv/bin/vsla-verify "$GITHUB_WORKSPACE/schema/examples/finding-l1.dsse.json" --keyring "$GITHUB_WORKSPACE/schema/examples/keyring.json" --report "$GITHUB_WORKSPACE/schema/examples/report.json" --leaves "$GITHUB_WORKSPACE/schema/examples/leaves.json" | tail -3
+      - name: Install the service extra and start the service
+        run: |
+          /tmp/vsla-venv/bin/pip install "$(ls dist/*.whl | head -1)[grpc]"
+          cd /tmp
+          /tmp/vsla-venv/bin/vsla-serve --keys /tmp/keys.json --init-key finder:agent:smoke
+          /tmp/vsla-venv/bin/python -c "from vsla.client import Client; import vsla.service"
