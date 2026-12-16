@@ -499,12 +499,16 @@ def fig_merkle() -> None:
 
 
 def fig_threats() -> None:
+    """One row per threat in spec/v1.0/threats.md (28 threats; T2 is split into T2a and T2b, so 29 rows). Each row is
+    (id, name, example, {level: verdict}, kind). The dict gives the verdict at each level that acts; the lowest level
+    sets the row's status pill. kind is empty for a row with a verdict, else "no lever" (T14), "out of scope" (T24) or
+    "proposed" (T27, T28: the specification states no level yet)."""
     W = 1100
     groups = [
         ("The attacker is the finder or its operator", [
-            ("T1", "Hallucinated finding", "a fluent report of a bug that does not exist", {1: "mitigated", 2: "mitigated"}),
-            ("T2", "Edited transcript", "a turn changed after the root was signed", {1: "defeated"}),
-            ("T2", "Omitted turns", "the finder commits three turns, not fifteen", {3: "mitigated"}),
+            ("T1", "Hallucinated finding", "a fluent report of a bug that does not exist", {1: "recorded", 2: "mitigated"}),
+            ("T2a", "Edited transcript", "a turn changed after the root was signed", {1: "defeated"}),
+            ("T2b", "Omitted turns", "the finder commits three turns, not fifteen", {3: "mitigated"}),
             ("T3", "Forged or replayed statement", "an old finding resent, or sent under another name", {1: "defeated"}),
             ("T4", "Undisclosed model substitution", "the MBOM says a frontier model; a small one did the work", {1: "recorded", 3: "mitigated"}),
             ("T5", "Flooding", "a loud, low-precision finder; a new identity per flood", {1: "mitigated", 2: "recorded"}),
@@ -516,61 +520,72 @@ def fig_threats() -> None:
             ("T16", "Trust laundering", "earn L2 for months, spend it on one harmful patch", {2: "mitigated"}),
             ("T20", "Sybil countersigners", "one operator, two keys, two platforms", {2: "mitigated"}),
             ("T21", "Duplicate farming", "replay public cases to collect duplicate outcomes", {2: "defeated"}),
-            ("T24", "Hunter that never discloses", "the same stack against code it does not own", {}),
-            ("T25", "Finder key compromise", "a stolen key inherits the score", {1: "mitigated", 3: "mitigated"}),
+            ("T24", "Hunter that never discloses", "the same stack against code it does not own", {}, "out of scope"),
+            ("T25", "Finder key compromise", "a stolen key inherits the score", {1: "mitigated"}),
             ("T26", "Identity reset", "a disqualified finder starts over under a fresh key", {1: "mitigated"}),
+            ("T27", "Severity inflation", "a signed severity that differs from the receiver’s own score", {}, "proposed"),
         ]),
         ("The attacker is the codebase or the environment", [
-            ("T10", "Prompt injection steers the finder", "repo content or a PoC instructs the agent", {1: "mitigated"}),
+            ("T10", "Prompt injection steers the finder", "repo content or a proof of concept instructs the agent", {1: "mitigated"}),
             ("T11", "Malicious reproduction targets the platform", "the re-executed test reaches the key or other cases", {2: "mitigated"}),
             ("T17", "Re-execution resource exhaustion", "a flood of fresh identities, each costing a sandbox run", {1: "mitigated"}),
         ]),
         ("The attacker is the platform or the model provider", [
             ("T13", "Platform over-grants", "records L2 without re-executing", {2: "recorded"}),
-            ("T14", "Platform leaks the embargoed finding", "logs, prompts or drafts reach a third party", {}),
+            ("T14", "Platform leaks the embargoed finding", "logs, prompts or drafts reach a third party", {}, "no lever"),
             ("T15", "Provider's asymmetric knowledge", "its tooling finds a zero-day; it leaks first", {2: "recorded"}),
             ("T18", "Platform key compromise", "every receipt and countersignature it issued is forgeable", {2: "mitigated"}),
             ("T19", "Embargo inference from metadata", "paths, timing and ledger entries reveal what is being fixed", {2: "mitigated"}),
             ("T22", "Platform poisons or inflates a ledger", "false-positive for an enemy, accepted for a friend", {2: "recorded"}),
             ("T23", "Provider steers the pipeline", "one model triages, patches and reviews", {2: "mitigated"}),
+            ("T28", "Platform under-grants", "a false-negative receipt, or a silent fix without credit", {}, "proposed"),
         ]),
     ]
     rh, gh = 34, 44
     n_rows = sum(len(g[1]) for g in groups)
-    H = 150 + n_rows * rh + len(groups) * gh + 70
+    H = 150 + n_rows * rh + len(groups) * gh + 100
     b = header(W, "Where each threat stops", ["Modelled on the SLSA threat table, with three words used precisely. The glyph at a level says what that level does;",
-                                               "a second glyph to the right says what a higher level adds. Twenty-six threats; T2 is split into edits and omissions."])
+                                               "a dot at a higher level means the lower level already acts. Twenty-eight threats; T2 is split into T2a and T2b; T27 and T28 are proposed."])
     colx = {1: 760, 2: 850, 3: 940}
     y = 150
+    n = 0
     for title, rows in groups:
         b += eyebrow(44, y + 14, title, color=INK_SOFT, size=10.5)
         b += line(44, y + 24, W - 44, y + 24, color=PAPER_EDGE, sw=1.2)
         y += gh
-        for tid, name, desc, st in rows:
-            b += rect(44, y - 2, W - 88, rh - 4, fill=("#fff" if (y // rh) % 2 else "#fcfbf7"), stroke="none", rx=8)
+        for tid, name, desc, st, *rest in rows:
+            kind = rest[0] if rest else ""
+            b += rect(44, y - 2, W - 88, rh - 4, fill=("#fff" if n % 2 == 0 else "#fcfbf7"), stroke="none", rx=8)
+            n += 1
             b += text(56, y + 18, tid, size=10.5, family=MONO, fill=MUTED)
             b += text(100, y + 14, name, size=12.5, weight=700)
             b += text(100, y + 27, desc, size=10.2, fill=MUTED, italic=True, family=SERIF)
             lowest = min(st) if st else None
             for lvl, x in colx.items():
-                if lowest is not None and lvl >= lowest:
-                    b += f'<rect x="{x - 34}" y="{y + 2}" width="68" height="{rh - 10}" rx="8" fill="{LEVEL_SOFT[lvl]}"/>'
                 if lvl in st:
+                    b += f'<rect x="{x - 34}" y="{y + 2}" width="68" height="{rh - 10}" rx="8" fill="{LEVEL_SOFT[lvl]}"/>'
                     b += status_glyph(x, y + 14, st[lvl])
                 elif lowest is not None and lvl > lowest:
                     b += f'<circle cx="{x}" cy="{y + 14}" r="3" fill="{LEVEL[lvl]}" opacity="0.6"/>'
                 else:
                     b += f'<circle cx="{x}" cy="{y + 14}" r="3.5" fill="none" stroke="#D5D0C8" stroke-width="1.5"/>'
-            primary = st[lowest] if lowest is not None else "out of scope"
+            primary = st[lowest] if lowest is not None else "out of scope"   # no lever, out of scope and proposed share the grey pill
             c = STATUS[primary]
             b += rect(992, y + 3, 72, 22, fill=STATUS_SOFT[primary], stroke="none", rx=11)
-            b += text(1028, y + 18, primary if primary != "out of scope" else "no lever", size=10.5, fill=(LEVEL_DEEP[1] if primary == "mitigated" else c), weight=700, anchor="middle")
+            b += text(1028, y + 18, kind or primary, size=10.5, fill=(LEVEL_DEEP[1] if primary == "mitigated" else c), weight=700, anchor="middle")
             y += rh
     for lvl, x in colx.items():
         b += text(x, 142, f"L{lvl}", size=14, family=SERIF, weight=700, fill=LEVEL_DEEP[lvl], anchor="middle")
     b += text(1028, 142, "at lowest", size=11, family=SERIF, weight=600, fill=MUTED, anchor="middle")
-    b += legend_status(60, H - 30)
-    write("fig-threats", svg(W, H, b, title="Where each threat stops", label="Twenty-six threat rows grouped by attacker, each with the lowest VSLA level that acts on it and a glyph for defeated, mitigated, recorded or out of scope"))
+    legend = [("defeated", "detected; treated as L0", 60), ("mitigated", "costlier; still possible", 280),
+              ("recorded", "succeeds; attributable after", 512), ("out of scope", "no lever", 772)]
+    for s, desc, xx in legend:
+        b += status_glyph(xx + 8, H - 76, s) + text(xx + 24, H - 76 + 4.5, s, size=12, weight=700, fill=STATUS[s] if s != "mitigated" else "#8A6800")
+        b += text(xx + 24 + len(s) * 12 * 0.575 + 8, H - 76 + 4.5, desc, size=11, fill=MUTED, italic=True)
+    b += f'<circle cx="68" cy="{H - 46}" r="8.5" fill="none" stroke="{STATUS["out of scope"]}" stroke-width="2"/>'
+    b += text(84, H - 46 + 4.5, "proposed", size=12, weight=700, fill=STATUS["out of scope"])
+    b += text(84 + 8 * 12 * 0.575 + 8, H - 46 + 4.5, "T27 and T28: the specification states no level yet", size=11, fill=MUTED, italic=True)
+    write("fig-threats", svg(W, H, b, title="Where each threat stops", label="Twenty-nine rows covering twenty-eight threats, grouped by attacker, each with the lowest VSLA level that acts on it and a glyph for defeated, mitigated, recorded, no lever or proposed"))
 
 
 def fig_tee() -> None:

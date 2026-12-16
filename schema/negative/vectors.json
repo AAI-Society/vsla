@@ -1,0 +1,459 @@
+{
+ "vectors": [
+  {
+   "base": "finding-l1",
+   "expect": {
+    "fails": [
+     "E6"
+    ],
+    "verified": 0
+   },
+   "id": "NV-01",
+   "inputs": {},
+   "ops": [
+    {
+     "op": "set",
+     "path": "predicate.reproduction.securityFailure",
+     "value": false
+    }
+   ],
+   "signing": "pinned",
+   "title": "Reproduction is not classified as a security failure",
+   "violates": [
+    "VSLA-F-5"
+   ]
+  },
+  {
+   "base": "finding-l1",
+   "expect": {
+    "fails": [
+     "E6"
+    ],
+    "verified": 0
+   },
+   "id": "NV-02",
+   "inputs": {},
+   "ops": [
+    {
+     "op": "set",
+     "path": "predicate.reproduction.executor",
+     "value": "model"
+    }
+   ],
+   "signing": "pinned",
+   "title": "Reproduction executor is a model, not code",
+   "violates": [
+    "VSLA-F-5"
+   ]
+  },
+  {
+   "base": "finding-l1",
+   "expect": {
+    "fails": [
+     "E3"
+    ],
+    "verified": 0
+   },
+   "id": "NV-03",
+   "inputs": {},
+   "ops": [
+    {
+     "op": "set",
+     "path": "predicate.reproduction.revision",
+     "value": "0000000000000000000000000000000000000000"
+    }
+   ],
+   "signing": "pinned",
+   "title": "Reproduction revision differs from the subject revision",
+   "violates": [
+    "VSLA-F-2"
+   ]
+  },
+  {
+   "base": "finding-l1",
+   "expect": {
+    "fails": [
+     "E1"
+    ],
+    "verified": 0
+   },
+   "id": "NV-04",
+   "inputs": {},
+   "ops": [
+    {
+     "op": "delete",
+     "path": "predicate.claimedLevel"
+    }
+   ],
+   "signing": "pinned",
+   "title": "claimedLevel is missing",
+   "violates": [
+    "VSLA-F-1",
+    "VSLA-V-3"
+   ]
+  },
+  {
+   "base": "finding-l1",
+   "expect": {
+    "fails": [
+     "E4"
+    ],
+    "verified": 0
+   },
+   "id": "NV-05",
+   "inputs": {},
+   "ops": [
+    {
+     "op": "set",
+     "path": "predicate.mbom.models.0",
+     "value": {
+      "family": "local",
+      "name": "m",
+      "provider": "local",
+      "role": "hunter",
+      "serving": "self-hosted"
+     }
+    }
+   ],
+   "signing": "pinned",
+   "title": "Self-hosted model with neither a weight digest nor unmeasured:true",
+   "violates": [
+    "VSLA-F-3"
+   ]
+  },
+  {
+   "base": "finding-l1",
+   "expect": {
+    "fails": [
+     "E4",
+     "N1"
+    ],
+    "verified": 0
+   },
+   "id": "NV-06",
+   "inputs": {},
+   "ops": [
+    {
+     "op": "delete",
+     "path": "predicate.mbom.models.0.serving"
+    }
+   ],
+   "signing": "pinned",
+   "title": "Model without a serving mode",
+   "violates": [
+    "VSLA-F-13"
+   ]
+  },
+  {
+   "base": "finding-l1",
+   "expect": {
+    "fails": [
+     "I1"
+    ],
+    "verified": 0
+   },
+   "id": "NV-07",
+   "inputs": {},
+   "ops": [
+    {
+     "op": "delete",
+     "path": "predicate.finder.operator"
+    }
+   ],
+   "signing": "pinned",
+   "title": "Finder statement names no operator",
+   "violates": [
+    "VSLA-F-9"
+   ]
+  },
+  {
+   "base": "finding-l1",
+   "expect": {
+    "fails": [
+     "I1"
+    ],
+    "verified": 0
+   },
+   "id": "NV-08",
+   "inputs": {},
+   "ops": [
+    {
+     "op": "delete",
+     "path": "predicate.authorization"
+    }
+   ],
+   "signing": "pinned",
+   "title": "Statement names no authorization basis",
+   "violates": [
+    "VSLA-F-19"
+   ]
+  },
+  {
+   "base": "finding-l1",
+   "expect": {
+    "fails": [
+     "E2"
+    ],
+    "verified": 0
+   },
+   "id": "NV-09",
+   "inputs": {},
+   "ops": [],
+   "signing": "unpinned",
+   "title": "Signed by a key the verifier has not pinned",
+   "violates": [
+    "VSLA-V-1",
+    "VSLA-F-8"
+   ]
+  },
+  {
+   "base": "finding-l1",
+   "expect": {
+    "fails": [
+     "E2"
+    ],
+    "verified": 0
+   },
+   "id": "NV-10",
+   "inputs": {},
+   "ops": [
+    {
+     "op": "set",
+     "path": "predicate.claimedLevel",
+     "value": 3
+    }
+   ],
+   "signing": "tampered",
+   "title": "Payload altered after signing",
+   "violates": [
+    "VSLA-P-2",
+    "VSLA-V-1"
+   ]
+  },
+  {
+   "base": "patch-l1",
+   "expect": {
+    "fails": [
+     "E6"
+    ],
+    "verified": 0
+   },
+   "id": "NV-11",
+   "inputs": {},
+   "ops": [
+    {
+     "op": "set",
+     "path": "predicate.patch.suitePasses",
+     "value": false
+    }
+   ],
+   "signing": "pinned",
+   "title": "Patch: the project's suite does not pass",
+   "violates": [
+    "VSLA-F-6"
+   ]
+  },
+  {
+   "base": "finding-l1",
+   "expect": {
+    "fails": [
+     "E5"
+    ],
+    "verified": 0
+   },
+   "id": "NV-12",
+   "inputs": {
+    "file_ops": {
+     "leaves": [
+      {
+       "op": "set",
+       "path": "6.exit",
+       "value": 0
+      }
+     ]
+    }
+   },
+   "ops": [],
+   "signing": "original",
+   "title": "Verify leaf disagrees with the reproduction section",
+   "violates": [
+    "VSLA-F-4"
+   ]
+  },
+  {
+   "base": "finding-l2",
+   "expect": {
+    "fails": [
+     "I4"
+    ],
+    "verified": 1
+   },
+   "id": "NV-13",
+   "inputs": {
+    "drop": [
+     "ledger_entries"
+    ]
+   },
+   "ops": [],
+   "signing": "original",
+   "title": "L2 claim, ledger not supplied (a self-reported summary is not evidence)",
+   "violates": [
+    "VSLA-V-3",
+    "VSLA-F-11"
+   ]
+  },
+  {
+   "base": "finding-l2",
+   "expect": {
+    "fails": [
+     "I4"
+    ],
+    "verified": 1
+   },
+   "id": "NV-14",
+   "inputs": {
+    "ledger_head": 3
+   },
+   "ops": [],
+   "signing": "original",
+   "title": "L2 claim, ledger trimmed to three entries",
+   "violates": [
+    "VSLA-P-7",
+    "VSLA-F-11"
+   ]
+  },
+  {
+   "base": "finding-l2",
+   "expect": {
+    "fails": [
+     "N2"
+    ],
+    "verified": 1
+   },
+   "id": "NV-15",
+   "inputs": {
+    "drop": [
+     "expectations"
+    ]
+   },
+   "ops": [],
+   "signing": "original",
+   "title": "L2 claim, receiver has no expectations to compare the measured harness to",
+   "violates": [
+    "VSLA-V-6"
+   ]
+  },
+  {
+   "base": "finding-l2",
+   "expect": {
+    "fails": [
+     "I2"
+    ],
+    "verified": 1
+   },
+   "id": "NV-16",
+   "inputs": {
+    "set": {
+     "expected_intake": "https://other.example/mcp"
+    }
+   },
+   "ops": [],
+   "signing": "original",
+   "title": "L2 claim, statement names an intake other than the one the receiver represents",
+   "violates": [
+    "VSLA-F-10"
+   ]
+  },
+  {
+   "base": "finding-l2",
+   "expect": {
+    "fails": [
+     "E7"
+    ],
+    "verified": 1
+   },
+   "id": "NV-17",
+   "inputs": {
+    "drop": [
+     "reexecution",
+     "receipt"
+    ]
+   },
+   "ops": [],
+   "signing": "original",
+   "title": "L2 claim, nobody but the finder ran the test",
+   "violates": [
+    "VSLA-V-4",
+    "VSLA-P-4"
+   ]
+  },
+  {
+   "base": "finding-l3",
+   "expect": {
+    "fails": [
+     "N3",
+     "I5"
+    ],
+    "verified": 2
+   },
+   "id": "NV-18",
+   "inputs": {
+    "no_quote_verifier": true
+   },
+   "ops": [],
+   "signing": "original",
+   "title": "L3 claim, verifier has no environment adapter",
+   "violates": [
+    "VSLA-V-2",
+    "VSLA-P-9"
+   ]
+  },
+  {
+   "base": "finding-l3",
+   "expect": {
+    "fails": [
+     "N3"
+    ],
+    "verified": 2
+   },
+   "id": "NV-19",
+   "inputs": {
+    "file_ops": {
+     "expectations": [
+      {
+       "op": "set",
+       "path": "measurements",
+       "value": []
+      }
+     ]
+    }
+   },
+   "ops": [],
+   "signing": "original",
+   "title": "L3 claim, measurement is not on the receiver's allowlist",
+   "violates": [
+    "VSLA-V-6",
+    "VSLA-P-8"
+   ]
+  },
+  {
+   "base": "patch-l2",
+   "expect": {
+    "fails": [
+     "I4"
+    ],
+    "verified": 1
+   },
+   "id": "NV-20",
+   "inputs": {
+    "use_ledger": "ledger.json"
+   },
+   "ops": [],
+   "signing": "original",
+   "title": "Finding-track ledger presented for a Patch statement",
+   "violates": [
+    "VSLA-V-5"
+   ]
+  }
+ ]
+}

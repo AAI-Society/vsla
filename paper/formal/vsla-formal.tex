@@ -132,8 +132,8 @@
 Coordinated vulnerability disclosure was designed for human correspondents. Increasingly,
 both the party that reports a vulnerability and the party that receives the report are automated
 agents, and the receiver must decide, without human judgement and without a prior relationship,
-how much to trust what it has been sent. We present VSLA (Vulnerability-disclosure Supply-chain
-Levels for Agents), a graded framework, modelled on SLSA, for the provenance of machine-generated findings and patches. A VSLA statement is a signed in-toto attestation that binds a
+how much to trust what it has been sent. We present VSLA (Supply-chain Levels for
+Machine-to-Machine Vulnerability Disclosure), a graded framework, modelled on SLSA, for the provenance of machine-generated findings and patches. A VSLA statement is a signed in-toto attestation that binds a
 finding to an exact code revision, to a model bill of materials, to a Merkle commitment to the
 agent's transcript, and to a reproduction that was executed by code. A receiver recomputes a
 \emph{verified level} in $\{0,1,2,3\}$ from keys and expectations that it pinned independently, from its
@@ -1727,8 +1727,8 @@ altogether: VSLA provides no confidentiality against the platform.
 \subsection{Summary and Threat Catalogue}\label{sec:summary}
 
 Table~\ref{tab:certifies} collects what a verified level certifies and under which assumptions. Table~\ref{tab:threats} maps the
-framework's catalogue of twenty-six threats onto the results of this section, using the three outcomes
-of Section~\ref{sec:guarantees}.
+framework's catalogue of threats T1 to T26 onto the results of this section, using the three outcomes
+of Section~\ref{sec:guarantees}. T27 and T28 are proposed in the design paper and are not analysed here.
 
 Three entries deserve comment. \emph{Trust laundering} (T16) is the xz-utils pattern with a reputation
 ledger in place of a human persona. Three rules mitigate it: the receiver runs its own review on
@@ -1748,7 +1748,7 @@ hunter can do, and every lever it has acts on an identity that submits statement
  & \textbf{Threat} & \textbf{Outcome} & \textbf{Basis}\\
 \midrule
 \multicolumn{4}{@{}l}{\emph{The finder or its operator}}\\
-T1 & Hallucinated finding & mitigated at \Lone{} and \Ltwo & Thm.~\ref{thm:reexec}, Prop.~\ref{prop:validity}\\
+T1 & Hallucinated finding & recorded at \Lone{}; mitigated at \Ltwo & Thm.~\ref{thm:reexec}, Prop.~\ref{prop:validity}\\
 T2a & Transcript edited after signing & defeated at \Lone & Thm.~\ref{thm:level1}(b)\\
 T2b & Turns omitted before signing & unaddressed below \Lthree; per-run completeness at \Lthree & Thm.~\ref{thm:level3}(iii), Rem.~\ref{rem:l3limits}\\
 T3 & Forged or replayed statement & defeated at \Lone & Thm.~\ref{thm:level1}(a),(c)\\

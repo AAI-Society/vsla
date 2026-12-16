@@ -1,0 +1,85 @@
+# Changelog
+
+All notable changes to the specification, schema, reference verifier and package are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The package `vsla` has had one version, 1.0.0; the specification has had five revisions of v1.0, listed below. Dates for revisions 3 and 4 are not recorded in the repository.
+
+## [Unreleased]
+
+Changes in preparation by the maintainers' working group. This list was written before the changes were merged; check each against the final diff.
+
+### Added
+- Threats T27 and T28 in the threat table ([spec/v1.0/threats.md](spec/v1.0/threats.md)).
+- Conformance document, [spec/v1.0/conformance.md](spec/v1.0/conformance.md).
+- Negative test vectors for the reference verifier.
+- Repository policy files: CONTRIBUTING.md, CODE_OF_CONDUCT.md, GOVERNANCE.md, CITATION.cff, this changelog, issue and pull request templates, and a CI workflow.
+- Supported-versions table and response steps in SECURITY.md.
+
+### Changed
+- The design paper in `paper/vsla.tex` is now the revision-5 design paper (BLUF framing, worked example, conformance section, 28-threat figure, formal appendix); `paper/vsla.docx` and `paper/build_docx.py` are removed and the paper builds with `pdflatex`.
+- Spec status no longer says "draft"; spec v1.0 is at revision 5.
+- `paper/build-design-paper.sh` and `paper/build-formal-paper.sh` each build one paper.
+- `figures/build_figures.py` regenerates the 28-threat figure.
+- `CITATION.cff` lists the 17 authors of the design paper.
+- Wording of T1, T25 and T14 aligned with the paper.
+- Trust rubric: definition of ledger age.
+- README title expansion is now "Supply-chain Levels for Machine-to-Machine Vulnerability Disclosure" everywhere, and the badges state spec v1.0 rev 5 and the real test count (52).
+- Package description in pyproject.toml uses the same expansion; project URLs, classifiers and keywords added.
+
+## [Spec v1.0 revision 5, package 1.0.0] - 2026-12
+
+### Added
+- Named vulnerability families ([families.md](spec/v1.0/families.md)); `software` is the default.
+- Optional typed `description` in the predicate, with `subject[0]` restated as the description format's identity digest.
+- Registry of description formats ([schema/description-formats.json](schema/description-formats.json)).
+- Platform checks of a structured description (VSLA-P-19) in the receipt.
+- Reproduction prerequisites (`reproduction.requires`, VSLA-F-23) and a sixth re-execution status, `not-applicable`, on which a `false-positive` may not rest.
+
+### Compatibility
+- Every addition is optional and no level changes. A statement written before revision 5 verifies as before. A verifier holding the earlier schema fails E1 on a statement that uses an addition. The reference verifier does not yet implement a description format other than `report`.
+
+## [Spec v1.0 revision 4] - date not recorded in the repository
+
+Revision after a third review round (from the standpoint of a transparency-log maintainer and a threat-intelligence researcher).
+
+### Added
+- Ownership of the ledger index by the finder's operator; platforms check inclusion of their entries, not position, so honest concurrency does not fork.
+- A single evaluation instant `t_eval` fixed by the anchor, for every window.
+- Two anchor forms (log inclusion and signed timestamp); a required anchor needs log inclusion.
+- Implementation of `successor` and `revoke` (key rotation).
+
+### Changed
+- The self-reported score is no longer consulted.
+
+### Fixed
+- Three read surfaces that leaked embargoed cases.
+
+## [Spec v1.0 revision 3] - date not recorded in the repository
+
+Revision after a second-round review.
+
+### Added
+- Binding of the receipt to the platform key the statement names; the receipt is read only after it verifies.
+- Binding of ledger entries to the finder key, the track and `seq` order; platform's own entries included in the consistency root.
+- Counting of countersigners per operator; distinct two-operator co-signers required.
+- Enforcement of canonical payloads; the `signed-anchor` reference form; `require_anchor` and `require_isolation` policy knobs.
+- Statements of what the classifier and coverage check do and do not prove.
+
+## [Spec v1.0 revision 2] - 2026-10-31
+
+Revision after two adversarial reviews of the first draft.
+
+### Changed
+- The threat table distinguishes defeated, mitigated and recorded.
+- A self-reported ledger summary no longer counts.
+- The receiver's own classifier, coverage check and review replace the finder's flags at L2.
+- Trust rubric v1.3.
+- Receipt and ledger entry are DSSE envelopes over RFC 8785 JSON.
+- The enclave key is derived from the quote rather than pinned; API-served models cap the Environment pillar at L2.
+
+### Added
+- Isolation, admission, scope, authorization, profile and key-lifecycle requirements.
+
+## [Spec v1.0 revision 1] - 2026-10-30
+
+- First draft of specification v1.0, with the schema, the reference verifier and the paper.
+
+[Unreleased]: https://github.com/AAI-Society/vsla/compare/HEAD...HEAD

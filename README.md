@@ -2,7 +2,7 @@
   <img src="assets/banner.svg" alt="vsla — on what basis should one machine believe another machine's bug report?" width="100%">
 </p>
 
-<h3 align="center">Vulnerability-disclosure Supply-chain Levels for Agents.</h3>
+<h3 align="center">Supply-chain Levels for Machine-to-Machine Vulnerability Disclosure.</h3>
 
 <p align="center">
   What SLSA is to builds, VSLA is to machine-to-machine vulnerability disclosure:<br>
@@ -11,28 +11,33 @@
 </p>
 
 <p align="center">
-  <img alt="Spec v1.0" src="https://img.shields.io/badge/spec-v1.0%20draft%20rev%204-CFFF04?style=flat-square&labelColor=0A0A0A">
+  <img alt="Spec v1.0 rev 5" src="https://img.shields.io/badge/spec-v1.0%20rev%205-CFFF04?style=flat-square&labelColor=0A0A0A">
   <img alt="in-toto" src="https://img.shields.io/badge/provenance-in--toto%20%2B%20DSSE-CFFF04?style=flat-square&labelColor=0A0A0A">
   <img alt="Merkle" src="https://img.shields.io/badge/transcript-RFC%206962%20Merkle-CFFF04?style=flat-square&labelColor=0A0A0A">
   <img alt="Implementation" src="https://img.shields.io/badge/implementation-qudisclose-CFFF04?style=flat-square&labelColor=0A0A0A">
-  <img alt="Tests" src="https://img.shields.io/badge/reference%20verifier-54%20tests-CFFF04?style=flat-square&labelColor=0A0A0A">
+  <img alt="Tests" src="https://img.shields.io/badge/reference%20verifier-72%20tests-CFFF04?style=flat-square&labelColor=0A0A0A">
   <img alt="License" src="https://img.shields.io/badge/spec-CC%20BY%204.0-CFFF04?style=flat-square&labelColor=0A0A0A">
 </p>
 
 <p align="center">
   <a href="paper/vsla.pdf">Paper (PDF)</a> ·
-  <a href="paper/vsla.docx">Paper (Word, for comments)</a> ·
-  <a href="https://docs.google.com/document/d/1rXMhJPS1SQtazgR_-1UMWoz8-KeJDoyQ/edit?usp=sharing&rtpof=true&sd=true">Working draft (Google Doc, comment here)</a> ·
+  <a href="https://docs.google.com/document/d/1rXMhJPS1SQtazgR_-1UMWoz8-KeJDoyQ/edit?usp=sharing&rtpof=true&sd=true">Google Doc (comment here)</a> ·
   <a href="spec/v1.0/README.md">Specification</a> ·
   <a href="spec/v1.0/levels.md">Levels</a> ·
   <a href="spec/v1.0/threats.md">Threats</a> ·
   <a href="spec/v1.0/provenance.md">Provenance</a> ·
   <a href="spec/v1.0/verification.md">Verification</a> ·
   <a href="spec/v1.0/trust-rubric.md">Trust rubric</a> ·
-  <a href="schema/examples">Signed examples</a>
+  <a href="schema/examples">Signed examples</a> ·
+  <a href="spec/v1.0/conformance.md">Conformance</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="GOVERNANCE.md">Governance</a> ·
+  <a href="SECURITY.md">Security</a> ·
+  <a href="CITATION.cff">Cite</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-> **Contributing to the paper.** The draft is open for comments in this [Google Doc](https://docs.google.com/document/d/1rXMhJPS1SQtazgR_-1UMWoz8-KeJDoyQ/edit?usp=sharing&rtpof=true&sd=true). Comment there on the
+> **Contributing to the paper.** The paper is open for comments in this [Google Doc](https://docs.google.com/document/d/1rXMhJPS1SQtazgR_-1UMWoz8-KeJDoyQ/edit?usp=sharing&rtpof=true&sd=true). Comment there on the
 > text; open an issue or pull request here for the specification, schema or verifier. Comments are folded into
 > `paper/vsla.tex` with each revision.
 
@@ -127,7 +132,7 @@ number from the same ledger, and it lists the ways it can be gamed and what it d
 
 <p align="center"><img src="figures/fig-threats.svg" width="860" alt="Where each threat stops"></p>
 
-The full table of 26 threats, with residual risks, is in [threats.md](spec/v1.0/threats.md). Three words are used
+The full table of 28 threats, with residual risks, is in [threats.md](spec/v1.0/threats.md). Three words are used
 precisely: *defeated* (detected mechanically, treated as L0), *mitigated* (costlier, still possible) and
 *recorded* (it succeeds and is attributable afterwards). Most of what VSLA does is the second and third kind.
 Prompt injection is mitigated at every level and eliminated at none; a hunter that never discloses is out of
@@ -178,7 +183,7 @@ rate and false acceptance on a seeded adversarial set. We are in discussions wit
 design broad until they have agreed: a partner-hosted pilot on already-triaged bugs against the partner's own
 baseline, and a staging pilot on a *private* fork where each upstream is notified through its declared channel
 at discovery. Nothing is released outside a maintainer's authoritative channel and the whole pipeline runs on
-self-hosted weights. Details in the [paper](paper/vsla.pdf), section 9.
+self-hosted weights. Details in the [paper](paper/vsla.pdf), Section 10.
 
 ## Repository layout
 
@@ -186,22 +191,25 @@ self-hosted weights. Details in the [paper](paper/vsla.pdf), section 9.
 spec/v1.0/        levels · tracks · families · requirements (VSLA-F/P/V ids) · provenance · verification · threats · trust-rubric · faq
 schema/           vsla-provenance-v1.schema.json · description-formats.json (families, description formats, prerequisite facts) · examples/ (signed statements, DSSE receipts, keyring, expectations, ledger, leaves)
 tools/            vsla_verify.py (reference verifier: RFC 8785 JSON, Merkle, DSSE, rubric v1.3) · make_examples.py
-paper/            vsla.tex → vsla.pdf (tectonic) · build_docx.py → vsla.docx (for comments) · formal/ (the companion formal paper)
+paper/            vsla.tex → vsla.pdf (the design paper; figures in img/) · formal/ (the formal treatment) · build-design-paper.sh · build-formal-paper.sh
 figures/          build_figures.py · style.py · fig-*.svg · pdf/ (for the paper)
 assets/           logo.svg · banner.svg
 tests/            the reference verifier against the examples
 ```
 
-Two papers describe VSLA. [paper/vsla.pdf](paper/vsla.pdf) is the design. [paper/formal/vsla-formal.pdf](paper/formal/vsla-formal.pdf),
-with Hart Montgomery and Erkan Tairi, is the formal treatment: a syntax, an adversarial model and a theorem per level,
-with the limits proved as carefully as the guarantees. Each cites the other.
+Repository policy files at the root: [CONTRIBUTING.md](CONTRIBUTING.md), [GOVERNANCE.md](GOVERNANCE.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md), [CITATION.cff](CITATION.cff).
+
+Two papers describe VSLA. [paper/vsla.pdf](paper/vsla.pdf) is the design paper; its Appendix O restates the formal
+statements. [paper/formal/vsla-formal.pdf](paper/formal/vsla-formal.pdf), by Jim Schwoebel, Hart Montgomery and Erkan
+Tairi, is the formal treatment: a syntax, an adversarial model and a theorem per level, with the limits proved as
+carefully as the guarantees. [paper/README.md](paper/README.md) says how to build both.
 
 A verifier reports the level with each pillar's level beside it, for example
 `Finding L2 (Evidence L2 · Identity L2 · Environment L2, api-served)`, so a reader can see which pillar set the
 minimum. `--outcome-log` checks a ledger against the commitments a transparency log holds for the finder's key, and
 `--require-commitments` counts only committed entries.
 
-Regenerate everything: `python figures/build_figures.py && python tools/make_examples.py && (cd paper && tectonic vsla.tex)`.
+Regenerate everything: `python figures/build_figures.py && python tools/make_examples.py && ./paper/build-design-paper.sh && ./paper/build-formal-paper.sh`.
 
 ## What already exists, and what VSLA adds
 
@@ -221,12 +229,20 @@ Patch tracks; reproduction **executed by code** and **re-executed by the receive
 the levels; a model bill of materials in every disclosure; the platform receipt as the countersignature that
 settles who knew what, when, to the extent the log it is anchored in says so; and a ledger countersigned by the
 party that paid to check the report and counted only by readers who pinned that party, which is what lets it
-replace a bounty without becoming a forgeable credential. Section 3 of the paper is the full comparison,
+replace a bounty without becoming a forgeable credential. Section 2 of the paper is the full comparison,
 including the limits VSLA inherits (attestation is not correctness; reputation has a cold start and can be gamed).
 
-## Status and honesty
+## Status and releases
 
-This is draft v1.0, revision 4. Two adversarial reviews of the first draft (from the standpoint of a principal security engineer and of a
+The specification is v1.0, revision 5 (December 2026). The Python package `vsla` is version 1.0.0; the
+changes between revisions are in [CHANGELOG.md](CHANGELOG.md), the requirements a verifier or platform must meet
+are in [spec/v1.0/conformance.md](spec/v1.0/conformance.md), and how changes are proposed and accepted is in
+[CONTRIBUTING.md](CONTRIBUTING.md) and [GOVERNANCE.md](GOVERNANCE.md). Vulnerabilities in a system built on VSLA
+are reported under [SECURITY.md](SECURITY.md). To cite this work, use [CITATION.cff](CITATION.cff).
+
+## Review history and limits
+
+This is v1.0, revision 5. Two adversarial reviews of the first draft (from the standpoint of a principal security engineer and of a
 threat-intelligence researcher) found the reference verifier
 granting levels it had not checked in six places, a rubric two colluding keys could pass on day zero, a threat
 table that said "defeated" where only "mitigated" or "recorded" was true, an L3 story that pinned the enclave

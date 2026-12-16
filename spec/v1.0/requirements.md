@@ -5,10 +5,11 @@ platform** (`VSLA-P-*`) and the **verifier** (`VSLA-V-*`; usually the platform, 
 requirement names the lowest level at which it is mandatory. A level is met on a track only when every
 requirement at or below that level is met on every pillar.
 
-Implementations SHOULD cite requirement ids in their tests and documentation. The reference verifier's tests
-(`tests/test_reference.py`) cite, in their docstrings, F-1, F-2, F-4, F-15, F-16, F-18, F-20, P-3, P-4, P-10, P-11,
-P-14, P-16 and V-1 to V-7; qudisclose's tests cite the ids they pin. Not every requirement has a test yet, and this
-document does not claim otherwise.
+The specification has 52 requirements: 23 finder requirements (`VSLA-F-1` to `VSLA-F-23`), 19 platform requirements
+(`VSLA-P-1` to `VSLA-P-19`) and 10 verifier requirements (`VSLA-V-1` to `VSLA-V-10`).
+
+Implementations SHOULD cite requirement ids in their tests and documentation. The reference verifier's tests cite the ids they pin, and [conformance.md](conformance.md) maps every id to its tests
+and marks the ids that have none. Not every requirement has a test yet, and this document does not claim otherwise.
 
 ## Finder requirements
 

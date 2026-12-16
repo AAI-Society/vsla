@@ -1,7 +1,9 @@
 """The reference verifier against the generated examples: each example verifies at its claimed level with full
 inputs, and degrades honestly when inputs are missing, tampered, self-reported, borrowed, reordered or Sybil-built.
 
-Requirement ids pinned here: VSLA-F-1 (canonical DSSE), VSLA-F-4 (verify leaf), VSLA-F-20 (successor and revoke
+Every requirement id a test pins is cited in that test's name or docstring; spec/v1.0/conformance.md tabulates them, and
+tests/test_traceability.py keeps the table honest. The ledger-age and breadth tests are the rubric's issue-21 revision.
+Among the ids pinned here: VSLA-F-1 (canonical DSSE), VSLA-F-4 (verify leaf), VSLA-F-20 (successor and revoke
 entries), VSLA-P-3 / P-16 (receipt, anchor forms), VSLA-P-4 (re-execution at the subject revision), VSLA-P-10
 (receiver review), VSLA-P-11 (isolation class), VSLA-P-14 (consistency by prefix root and inclusion of the verifier's
 own entries), VSLA-V-1 (pinned keys; enclave key from the quote), VSLA-V-2 (per-pillar minimum), VSLA-V-3 (missing
@@ -171,6 +173,7 @@ def test_merkle_tamper_and_inclusion():
 
 
 def test_tampered_payload_fails_signature():
+    """VSLA-P-2 / V-1: a statement whose signature fails verification is level 0."""
     env = load("finding-l1.dsse.json")
     stmt = v.envelope_payload(env)
     stmt["predicate"]["claimedLevel"] = 3
@@ -187,7 +190,7 @@ def test_missing_claimed_level_fails_e1():
 
 
 def test_check_kinds_are_recorded():
-    """VSLA-V-2: E5 compares finder-written leaves with a finder-written section, so it is structural; the level-separating checks are external."""
+    """VSLA-V-2 / P-1 (each check's result and kind are recorded; the tamper-evident audit log itself is not part of the reference verifier): E5 compares finder-written leaves with a finder-written section, so it is structural; the level-separating checks are external."""
     res = v.verify(load("finding-l2.dsse.json"), **inputs("finding-l2"))
     kinds = {c.id: c.kind for p in res.pillars.values() for c in p.checks}
     assert kinds["E5"] == "structural" and kinds["E6"] == "structural" and kinds["E1"] == "structural"
@@ -423,6 +426,7 @@ def test_anchor_is_verified_and_can_be_required():
 
 
 def test_wrong_intake_blocks_l2():
+    """VSLA-F-10: the channel the statement names must be the one the receiver expects, and its key the pinned platform key."""
     kw = inputs("finding-l2"); kw["expected_intake"] = "https://other.example/mcp"
     res = v.verify(load("finding-l2.dsse.json"), **kw)
     assert res.verified == 1 and res.pillars["identity"].failed == "I2"
@@ -523,6 +527,8 @@ def test_countersigners_are_counted_per_operator():
 
 
 def test_trust_score_rubric_v13():
+    """Rubric v1.3 worked example. VSLA-P-15: `retracted` is disqualifying and permanent for the key chain; `reproduced-unresolved`
+    and `withdrawn` are neutral."""
     ring = v.Keyring.load(EX / "keyring.json")
     bodies, _ = v.verified_ledger(load("ledger.json"), ring)
     ts = v.trust_score(bodies, now_days=T0_DAYS)
@@ -661,6 +667,7 @@ def test_no_expectations_caps_environment_at_l1():
 
 
 def test_weight_attestation_is_verified():
+    """VSLA-F-14: a weight digest that does not match the provider's signed attestation fails N2."""
     fk, ring, env, stmt = pinned_finder("finding-l2")
     att = stmt["predicate"]["mbom"]["models"][0]["weights"]["attestation"]
     body = v.envelope_payload(att); body["weights"] = {"sha256": "ab" * 32}; att["payload"] = base64.b64encode(v.canonical(body)).decode()
@@ -669,7 +676,8 @@ def test_weight_attestation_is_verified():
 
 
 def test_claimed_l3_verifies_lower_without_adapter_or_ledger():
-    """VSLA-V-2."""
+    """VSLA-V-2 / P-9 / P-7: the verified level never exceeds what was checked, the claimed level is not shown as verified, and a
+    ledger below the floor lowers the level to L1 instead of dropping the statement."""
     kw = inputs("finding-l3"); kw["quote_verifier"] = None               # a verifier without an environment adapter
     res = v.verify(load("finding-l3.dsse.json"), **kw)
     assert res.claimed == 3 and res.verified == 2 and res.pillars["environment"].failed == "N3" and res.pillars["identity"].failed == "I5"
@@ -679,7 +687,7 @@ def test_claimed_l3_verifies_lower_without_adapter_or_ledger():
 
 
 def test_measurement_must_be_allowlisted_and_enclave_key_comes_from_quote():
-    """VSLA-V-1 / V-6 / F-16."""
+    """VSLA-V-1 / V-6 / F-16 / P-8: the quote is checked, the measurement against the receiver's allowlist, every weight digest against its attestation."""
     kw = inputs("finding-l3"); kw["expectations"] = {**load("expectations.json"), "measurements": []}
     res = v.verify(load("finding-l3.dsse.json"), **kw)
     assert res.verified == 2 and res.pillars["environment"].failed == "N3"
@@ -853,3 +861,191 @@ def test_deeply_nested_payload_fails_a_check():
     assert res.pillars["identity"].failed == "I4" and "not a canonical" in check(res, "I4").detail
     big = {**deep, "payload": base64.b64encode(b'"' + b"x" * (v.MAX_PAYLOAD_BYTES + 1) + b'"').decode()}
     assert not check(v.verify(load("finding-l2.dsse.json"), **{**kw, "ledger_entries": ledger + [big]}), "I4").ok
+
+
+# ----------------------------------------------------------------------------- ledger age and breadth (rubric v1.3, issue 21)
+
+def _acc(at, who="platform:a.example", **kw):
+    return {"outcome": "accepted", "countersigner": who, "at": at, "claimed": 2, "verified": 2, **kw}
+
+
+def test_ledger_age_runs_from_the_oldest_entry_on_the_successor_chain():
+    """Rubric: `age` is days since the oldest counted entry on the finder's successor chain for the track, not since the oldest
+    entry in the 50-entry window. A long clean record is not penalised for a recent window; before this change it scored age 0
+    here and failed the 30-day gate."""
+    old = _acc(T0_DAYS - 400, "platform:b.example")
+    recent = [_acc(T0_DAYS - 10 + i * 0.1, ["platform:a.example", "platform:b.example"][i % 2]) for i in range(50)]
+    ts = v.trust_score([old, *recent], now_days=T0_DAYS)
+    assert ts["n"] == 50 and ts["age_days"] == 400.0                       # the 400-day-old entry is outside the window and still sets age
+    assert ts["components"]["S"] == 1.0 and v.meets_floor(ts)[0]
+    window_only = v.trust_score(recent, now_days=T0_DAYS)                    # the same window without the older history
+    assert window_only["age_days"] == 10.0 and not v.meets_floor(window_only)[0]
+    assert ts["score"] > window_only["score"]
+    # an old entry that is not counted does not age the ledger: neutral outcomes are excluded entirely
+    neutral = {**old, "outcome": "duplicate"}
+    assert v.trust_score([neutral, *recent], now_days=T0_DAYS)["age_days"] == 10.0
+    # age is independent of presented order
+    assert v.trust_score([*recent, old], now_days=T0_DAYS)["age_days"] == 400.0
+
+
+def test_ledger_age_counts_the_whole_chain_end_to_end():
+    """The same behaviour through verify(): 60 entries, the 10 oldest outside the window, set age and the I4 age gate."""
+    fk, ring, env, stmt = pinned_finder("finding-l2")
+    ring_json = {k: "ed25519:" + v.public_hex(ring._keys[k][0]) for k in ring._keys}
+    ka, kb = Ed25519PrivateKey.generate(), Ed25519PrivateKey.generate()
+    ring_json["maintainer:test/a"] = "ed25519:" + v.public_hex(ka.public_key()); ring_json["maintainer:test/b"] = "ed25519:" + v.public_hex(kb.public_key())
+    pub = v.public_hex(fk.public_key())
+    entries = []
+    for i in range(60):
+        day = T0_DAYS - 200 + i * 0.01 if i < 10 else T0_DAYS - 5 + i * 0.01
+        at = v.datetime.fromtimestamp(day * 86400, v.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        kid, k = [("maintainer:test/a", ka), ("maintainer:test/b", kb)][i % 2]
+        entries.append(v.make_ledger_entry({"at": at, "finder": "ed25519:" + pub, "statement": {"sha256": "%064x" % (i + 1)}, "platform": "test",
+                                            "track": "finding", "outcome": "accepted", "claimed": 2, "verified": 2}, [(kid, k)]))
+    stmt["predicate"]["history"]["root"] = v.ledger_root(entries)
+    kw = inputs("finding-l2", v.Keyring(ring_json)); kw["ledger_entries"] = entries
+    res = v.verify(resign(env, stmt, fk), **kw)
+    assert check(res, "I4").ok and "age=" in check(res, "I4").detail and "age=200.0d" in check(res, "I4").detail, check(res, "I4").detail
+
+
+def test_breadth_counts_distinct_operators_in_the_window_including_vouchers():
+    """Rubric `m`: distinct pinned countersigning operators in the window, per operator (the name part of the keyid), including
+    maintainers who vouched. A vouch dated before the window does not count."""
+    base = [_acc(T0_DAYS - 40 + i, ["platform:acme.example", "maintainer:acme.example"][i % 2]) for i in range(6)]
+    assert v.trust_score(base, now_days=T0_DAYS)["countersigners"] == 1                      # one operator under two keyids
+    vouch = _acc(T0_DAYS - 30, "maintainer:other.example", vouched=True)
+    ts = v.trust_score([*base, vouch], now_days=T0_DAYS)
+    assert ts["countersigners"] == 2 and ts["n"] == 6 and ts["accepted"] == 6                 # the vouch is breadth only
+    # window of 2: the window holds the entries dated T-36 and T-35, so a vouch dated T-30 is in it and one dated T-100 is not
+    assert v.trust_score([*base, vouch], window=2, now_days=T0_DAYS)["countersigners"] == 2
+    early = _acc(T0_DAYS - 100, "maintainer:early.example", vouched=True)
+    assert v.trust_score([*base, early], window=2, now_days=T0_DAYS)["countersigners"] == 1
+    assert v.trust_score([*base, early], now_days=T0_DAYS)["countersigners"] == 1             # also outside the default window's span (oldest entry T-40)
+
+
+# ----------------------------------------------------------------------------- conformance: requirement ids pinned one by one
+
+def _l1(fn=None, name="finding-l1"):
+    """The L1 example, re-keyed to a pinned test finder; `fn` edits the statement. Returns the verification result."""
+    fk, ring, env, stmt = pinned_finder(name)
+    if fn:
+        fn(stmt["predicate"])
+    return v.verify(resign(env, stmt, fk), **inputs(name, ring))
+
+
+def test_mbom_models_need_a_weight_digest_or_unmeasured():
+    """VSLA-F-3: a self-hosted model with neither a weight digest nor `unmeasured: true` fails E4; either one passes it."""
+    def model(p, weights):
+        p["mbom"]["models"][0] = {"role": "hunter", "provider": "local", "name": "m", "family": "local", "serving": "self-hosted", **({"weights": weights} if weights is not None else {})}
+    assert check(_l1(lambda p: model(p, None)), "E4").ok is False
+    assert check(_l1(lambda p: model(p, {})), "E4").ok is False
+    assert check(_l1(lambda p: model(p, {"unmeasured": True})), "E4").ok is True
+    assert check(_l1(lambda p: model(p, {"digest": {"sha256": "ab" * 32}})), "E4").ok is True
+
+
+def test_each_model_declares_a_serving_mode():
+    """VSLA-F-13: a model with no serving mode, or one outside api / self-hosted / tee, fails E4 and N1."""
+    for bad in (None, "cloud"):
+        def edit_(p, bad=bad):
+            m = p["mbom"]["models"][0]
+            m.pop("serving", None)
+            if bad:
+                m["serving"] = bad
+        res = _l1(edit_)
+        assert check(res, "E4").ok is False and (bad is not None or check(res, "N1").ok is False)
+
+
+def test_reproduction_must_be_code_and_a_classified_security_failure():
+    """VSLA-F-5: the Finding track needs an executor that is code, the expected and observed exit, and securityFailure true."""
+    assert check(_l1(), "E6").ok
+    assert not check(_l1(lambda p: p["reproduction"].update(executor="model")), "E6").ok
+    assert not check(_l1(lambda p: p["reproduction"].update(securityFailure=False)), "E6").ok
+    assert not check(_l1(lambda p: p["reproduction"].update(observedExit=0)), "E6").ok
+    assert not check(_l1(lambda p: p["reproduction"].update(commandDigest={"sha256": "0" * 64})), "E6").ok     # published profile: the command, not also its digest
+
+
+def test_malformed_command_digest_fails_a_check_instead_of_raising():
+    """VSLA-V-3: a `commandDigest` that is a string, not a digest object, is a failed check, not an AttributeError out of verify()."""
+    res = _l1(lambda p: p["reproduction"].pop("command") and p["reproduction"].update(commandDigest="0" * 64))
+    assert res.verified == 0
+
+
+def test_patch_track_needs_apply_reproduction_and_suite_to_succeed():
+    """VSLA-F-6: the Patch track's three executions (diff application, reproduction test, project suite) must all have succeeded."""
+    assert check(_l1(name="patch-l1"), "E6").ok
+    for field_ in ("applied", "reproductionPasses", "suitePasses"):
+        assert not check(_l1(lambda p, f=field_: p["patch"].update({f: False}), name="patch-l1"), "E6").ok
+
+
+def test_finder_is_identified_by_one_key_operator_harness_and_basis():
+    """VSLA-F-8 / F-9 / F-19: the signing key is the key the statement names (E2); operator, harness digest and authorization basis
+    are required by I1."""
+    fk, ring, env, stmt = pinned_finder("finding-l1")
+    other = Ed25519PrivateKey.generate()
+    stmt["predicate"]["finder"]["publicKey"] = "ed25519:" + v.public_hex(other.public_key())     # names one key, signed by another
+    assert not check(v.verify(resign(env, stmt, fk), **inputs("finding-l1", ring)), "E2").ok
+    assert check(_l1(), "I1").ok
+    assert not check(_l1(lambda p: p["finder"].pop("operator")), "I1").ok
+    assert not check(_l1(lambda p: p["finder"]["harness"].pop("digest")), "I1").ok
+    assert not check(_l1(lambda p: p.pop("authorization")), "I1").ok
+    assert not check(_l1(lambda p: p["authorization"].update(basis="")), "I1").ok
+
+
+def test_statement_must_carry_the_ledger_root():
+    """VSLA-F-11: at L2 the statement's history.root must equal the root of the ledger the finder presents, and the ledger itself must be supplied."""
+    keys, ring_json, env, stmt, ledger = rekeyed("finding-l2")
+    kw = inputs("finding-l2", v.Keyring(ring_json)); kw["receipt"] = None; kw["ledger_entries"] = ledger
+
+    def run(s):
+        return check(v.verify(resign(env, s, keys["finder"]), **kw), "I4")
+    assert run(stmt).ok
+    stmt["predicate"]["history"]["root"] = "0" * 64
+    assert not run(stmt).ok and "history.root mismatch" in run(stmt).detail
+    del stmt["predicate"]["history"]
+    assert not run(stmt).ok
+
+
+def test_l3_needs_an_attestation_for_every_model():
+    """VSLA-F-17 / P-8: at L3 every model must carry a provider-signed weight attestation; one without drops Environment to L2."""
+    fk, ring, env, stmt = pinned_finder("finding-l3")
+    assert v.verify(resign(env, stmt, fk), **inputs("finding-l3", ring)).pillars["environment"].level == 3
+    del stmt["predicate"]["mbom"]["models"][1]["weights"]["attestation"]
+    res = v.verify(resign(env, stmt, fk), **inputs("finding-l3", ring))
+    assert res.pillars["environment"].level == 2 and res.pillars["environment"].failed == "N3" and "not all attested" in check(res, "N3").detail
+
+
+def test_first_leaf_must_measure_the_harness():
+    """VSLA-F-14: leaf 0 must be the `measure` leaf carrying the harness digest the statement names; otherwise E5 and N2 fail."""
+    for key, val in (("harness", {"sha256": "0" * 64}), ("kind", "tool")):
+        kw = inputs("finding-l2")
+        leaves = load("leaves.json"); leaves[0][key] = val
+        kw["leaves"] = leaves
+        res = v.verify(load("finding-l2.dsse.json"), **kw)
+        assert res.verified == 0 and not check(res, "E5").ok and not check(res, "N2").ok
+
+
+def test_verified_level_is_never_the_claimed_level():
+    """VSLA-P-9: an L3 claim without the checks reports the level it passed; the summary shows the verified level, not the claimed one."""
+    kw = inputs("finding-l3"); kw["quote_verifier"] = None
+    res = v.verify(load("finding-l3.dsse.json"), **kw)
+    assert res.claimed == 3 and res.verified == 2 and res.summary().startswith("Finding L2 (") and "L3 (" not in res.summary().split(" (")[0]
+    assert res.to_dict()["claimed"] == 3 and res.to_dict()["verified"] == 2
+
+
+def test_below_floor_lowers_the_level_it_does_not_drop_the_statement():
+    """VSLA-P-7: a finder whose ledger is below the floor is verified at L1, not rejected; a level never falls below L1 while L1 holds."""
+    thin = [e for e in load("ledger.json")][:3]
+    kw = inputs("finding-l2"); kw["ledger_entries"] = thin
+    res = v.verify(load("finding-l2.dsse.json"), **kw)
+    assert res.verified == 1 and res.pillars["identity"].failed == "I4"
+
+
+def test_ledger_entries_carry_the_track_and_no_sequence_number():
+    """VSLA-P-6 (the part a verifier can check): every shipped outcome entry names its track and carries no sequence number, and an
+    entry for another track is dropped from this track's ledger."""
+    ledger = load("ledger.json")
+    bodies = [v.canonical_payload(e) for e in ledger]
+    outcomes = [b for b in bodies if b.get("kind", "outcome") == "outcome"]
+    assert outcomes and all(b["track"] == "finding" and "seq" not in b and "sequence" not in b and "index" not in b for b in outcomes)
+    kept, dropped = v.verified_ledger(ledger, v.Keyring.load(EX / "keyring.json"), track="patch")
+    assert kept == [] and dropped == len(outcomes)

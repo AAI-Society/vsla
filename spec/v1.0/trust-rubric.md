@@ -19,9 +19,9 @@ the evaluation instant `t_eval` ([VSLA-V-7](requirements.md)):
 | `a` | outcomes `accepted` (a `vouched` entry is not an outcome and is in neither `n` nor `a`) |
 | `r_i` | the age in days of each `rejected` or `false-positive` entry |
 | `x` | outcomes `non-authoritative-release`, `retracted`, `ledger-fork` (disqualifying), counted over **every** verified entry on the finder's successor chain, not only the window: neither later volume nor time removes one |
-| `m` | distinct pinned countersigners, counted per operator, including maintainers who vouched: the name part of the keyid (`platform:acme.example` and `maintainer:acme.example` are one countersigner) |
+| `m` | distinct pinned countersigning operators **in the window**, counted per operator, including maintainers who vouched: the name part of the keyid (`platform:acme.example` and `maintainer:acme.example` are one countersigner). A vouch counts when it is dated no earlier than the oldest entry in the window |
 | `o` | over-claims: entries where `claimed > verified` |
-| `age` | days since the oldest counted entry in the window |
+| `age` | ledger age: days since the oldest counted entry **on the finder's successor chain for the track**, not since the oldest entry in the window. An entry older than the window still sets `age`, so a long clean record is not penalised for a recent window. Neutral outcomes and vouches are not counted entries and do not set it |
 
 ## Score
 
@@ -61,6 +61,15 @@ start rotates to a key with no `successor` entry, which costs exactly what being
 per-operator record covers that path. "Retroactive" in VSLA-P-15 then means what it says, and the lookback constant
 is gone.
 
+Revision of v1.3, same version number (issue 21: window age, neutral withdrawals, rounded floor checks; this revision covers the first item and the breadth window, nothing else in the issue). **Age is ledger age.** The rubric measured `age` from the oldest counted entry
+in the 50-entry window, so a finder with a long clean record and a recent burst of cases (more than fifty entries in a
+few days) had a window a few days old and an age near zero, which failed the 30-day gate and scored `S` near zero.
+`age` now runs from the oldest counted entry on the finder's successor chain for the track, which is what
+[the paper](../../paper/vsla.pdf) defines; `S` and the age gate use the same value. Every other term still reads the window.
+**Breadth is read in the window, per operator.** A vouch counted toward `m` whatever its date; it now counts only when it
+is dated no earlier than the oldest entry in the window, so `m` is the same set of operators the window shows. The
+reference verifier's `trust_score` implements both and `tests/test_reference.py` pins them.
+
 The constants are defaults, not measurements: the weights `0.5/0.2/0.2/0.1`, the 90 days, `m/3`, `n/10`, the 30-day
 decay and `α` were chosen so that each demonstrated attack fails, and none has been fitted to data. With every gate
 at its minimum and no rejection the score is about 0.77, so the 0.60 floor mostly decides through `R`. The pilots
@@ -80,7 +89,7 @@ number to four places.
 | `l2_floor` | 0.60 | minimum score for the Identity pillar to reach L2 |
 | `l2_min_entries` | 5 | a finder with fewer counted entries cannot reach L2, whatever its score |
 | `l2_min_countersigners` | 2 | at least two distinct pinned countersigners |
-| `l2_min_age_days` | 30 | the oldest counted entry is at least this old; a hard gate, not a term in the score |
+| `l2_min_age_days` | 30 | ledger age (the oldest counted entry on the successor chain for the track) is at least this old; a hard gate, not a term in the score |
 
 A platform publishes its floors and the countersigners it pins in its policy ([VSLA-P-5](requirements.md)).
 A stricter platform may raise them; a platform may not lower `l2_min_entries` below 3 or `l2_min_age_days`
