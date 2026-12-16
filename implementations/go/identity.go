@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -557,7 +558,8 @@ func (v *V) i4() {
 		if r.Disqualified != "" {
 			miss = append(miss, "disqualified: "+r.Disqualified)
 		}
-		if r.Score < f.Score {
+		// the floors are judged on the score rounded to four decimals and the age rounded to one (verification.md, Conventions)
+		if math.Round(r.Score*1e4)/1e4 < f.Score {
 			miss = append(miss, fmt.Sprintf("score %.4f < %.2f", r.Score, f.Score))
 		}
 		if r.N < f.MinEntries {
@@ -566,7 +568,7 @@ func (v *V) i4() {
 		if r.M < f.MinSigners {
 			miss = append(miss, fmt.Sprintf("%d countersigners < %d", r.M, f.MinSigners))
 		}
-		if r.AgeDays < f.MinAgeDays {
+		if math.Round(r.AgeDays*10)/10 < f.MinAgeDays {
 			miss = append(miss, fmt.Sprintf("ledger age %.0f days < %.0f", r.AgeDays, f.MinAgeDays))
 		}
 		if len(miss) > 0 {

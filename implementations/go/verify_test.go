@@ -235,11 +235,11 @@ func TestClaimedAboveWhatInputsSupportVerifiesLower(t *testing.T) {
 
 func TestKeyWindowEvaluatedAtTEval(t *testing.T) {
 	f := newFx(t, "finding-l1.dsse.json")
-	f.keyset["finder:agent:researcher-1"] = map[string]interface{}{"key": "ed25519:" + hex.EncodeToString(f.pub), "notAfter": "2026-10-01T00:00:00Z"}
+	f.keyset["finder:agent:researcher-1"] = map[string]interface{}{"public": "ed25519:" + hex.EncodeToString(f.pub), "revokedAt": "2026-10-01T00:00:00Z"}
 	if r := Verify(f.inputs()); checkOf(r, "I1").OK {
 		t.Error("expired finder key accepted")
 	}
-	f.keyset["finder:agent:researcher-1"] = map[string]interface{}{"key": "ed25519:" + hex.EncodeToString(f.pub), "notBefore": "2026-11-01T00:00:00Z"}
+	f.keyset["finder:agent:researcher-1"] = map[string]interface{}{"public": "ed25519:" + hex.EncodeToString(f.pub), "validFrom": "2026-11-01T00:00:00Z"}
 	if r := Verify(f.inputs()); checkOf(r, "I1").OK {
 		t.Error("not-yet-valid finder key accepted")
 	}

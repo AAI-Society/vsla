@@ -9,9 +9,9 @@ evidence that the specification can be implemented from its text, not an indepen
 |---|---|
 | Examples | all 6 verify at the level they claim |
 | Negative vectors | 20 of 20 match their descriptors |
-| Against the reference verifier | the verified level agrees on all 26 inputs; the 16 checks agree on 25, and the 26th differs in reporting (see below) |
+| Against the reference verifier | the verified level agrees on all 26 inputs; the checks agree on 25, and the 26th differs in reporting (see below) |
 | Unit tests | 47 |
-| Specification gaps found | 28, in [GAPS.md](GAPS.md); 6 (G1, G2, G3, G4, G7, G11) are fixed in the specification, the rest are open |
+| Specification gaps found | 28, in [GAPS.md](GAPS.md); all are answered in the specification (two, G23 and G26, are not yet implemented in either verifier) |
 
 ```bash
 cd implementations/go
@@ -32,9 +32,7 @@ platform-side duties.
 ## Where the two verifiers differ
 
 - A statement that fails E1 (here: `claimedLevel` missing, NV-04): the Python verifier reports E1 only; the Go verifier
-  runs every check. Both end at level 0.
-- NV-09 (signed by a key the verifier has not pinned): the Python verifier reads "the finder key is pinned" by key id and
-  passes I1, the Go verifier reads it by the public key in `finder.publicKey` and fails I1. Both fail E2 and end at 0.
-- The Go verifier lists E8 on the Finding track as "not applicable"; the Python verifier omits it.
+  runs every check. Both end at level 0, and the specification allows either ([Conventions](../../spec/v1.0/verification.md)).
+- The Go verifier lists E8 on the Finding track as "not applicable"; the Python verifier omits it. The specification allows either.
 
-These are open items in [GAPS.md](GAPS.md): the specification does not say which is right.
+Every other check agrees on all 26 inputs.

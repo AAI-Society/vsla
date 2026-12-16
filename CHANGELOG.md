@@ -17,6 +17,7 @@ Changes in preparation by the maintainers' working group. This list was written 
 - Supported-versions table and response steps in SECURITY.md.
 
 ### Changed
+- The specification answers the 28 gaps the Go verifier found ([verification.md, Conventions](spec/v1.0/verification.md)): keyring format, result record, canonical-JSON limits, `t_eval`, the E3, E5, E7, E8 details, I1, I2 and I4 rules, the outcome-log leaf, the N2 and N3 rules and the enclave key id. The Python verifier now checks I1 by the public key, requires an intake for I2, requires `seq` to equal the leaf index, binds the patch diff to `subject[2]`, requires the re-execution's `testDigest`, takes `t_eval` only from a signed receipt and refuses a payload nested deeper than 64 levels. NV-09 now also expects I1 to fail. 8 tests in `tests/test_conventions.py`.
 - Specification wording from the second implementation: the DSSE PAE is defined; the log-inclusion checkpoint and signed-timestamp signatures are over PAE of the canonical body; the Merkle proof labels "L" and "R" are defined; the signed-quote body and its signature are specified byte for byte; the clock skew is 600 seconds; the examples README and negative vector NV-12 name the verify leaf by its real index (7).
 - Diagrams are embedded only in `README.md`; `OVERVIEW.md` and the specification files no longer embed any figure or the banner.
 - The reference verifier is now cited as `src/vsla/verifier.py` (`vsla-verify`) in the specification, the example commands and the issue template; the test badge reads 75 tests.

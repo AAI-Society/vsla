@@ -2,6 +2,19 @@
 
 Gaps found while implementing the verifier role from the specification alone. Each entry gives the spec location, what is unclear, what I assumed, which results depend on it and a suggested wording fix. 28 gaps.
 
+## Status
+
+The specification now answers every gap below. The answer is in [verification.md, Conventions](../../spec/v1.0/verification.md) or in provenance.md
+(PAE, the log signatures, the proof labels, the quote body). Where the two verifiers read a gap differently, the Python verifier or the
+Go verifier was changed to the text: the Python verifier now checks I1 by the public key, requires an intake for I2, requires `seq` to equal
+the leaf index, binds the patch diff to `subject[2]`, requires the re-execution's `testDigest`, takes `t_eval` only from a receipt whose
+signature verifies, and refuses a payload nested deeper than 64 levels; the Go verifier now reads the keyring format of the reference
+(`public`, `validFrom`, `revokedAt`), requires the exact enclave key id, takes the first verify leaf and judges the floors on the rounded score and age.
+
+Two gaps are closed in the text but not in the code: **G23** (the `vulnspec` binding rules and a description input are not implemented in either
+verifier) and **G26** (the file interface for the verifier's own re-execution is defined; neither verifier runs a sandbox). The entries
+below are the gaps as the Go implementation found them; they are kept as written.
+
 ## G1. verification.md (Procedure, E3, I3), requirements.md V-7: the clock skew
 
 - **Unclear:** "now + skew" is used three times (`finishedAt` not ahead of the clock, `receivedAt <= now + skew`, `integratedTime <= now + skew`) and the skew is never given a value.

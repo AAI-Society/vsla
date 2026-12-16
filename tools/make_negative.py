@@ -64,7 +64,7 @@ DESCRIPTORS: list[dict] = [
       [D("predicate.finder.operator")]),
     V("NV-08", "Statement names no authorization basis", ["VSLA-F-19"], "finding-l1", "pinned", {"verified": 0, "fails": ["I1"]},
       [D("predicate.authorization")]),
-    V("NV-09", "Signed by a key the verifier has not pinned", ["VSLA-V-1", "VSLA-F-8"], "finding-l1", "unpinned", {"verified": 0, "fails": ["E2"]}),
+    V("NV-09", "Signed by a key the verifier has not pinned", ["VSLA-V-1", "VSLA-F-8"], "finding-l1", "unpinned", {"verified": 0, "fails": ["E2", "I1"]}),
     V("NV-10", "Payload altered after signing", ["VSLA-P-2", "VSLA-V-1"], "finding-l1", "tampered", {"verified": 0, "fails": ["E2"]},
       [S("predicate.claimedLevel", 3)]),
     V("NV-11", "Patch: the project's suite does not pass", ["VSLA-F-6"], "patch-l1", "pinned", {"verified": 0, "fails": ["E6"]},

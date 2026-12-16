@@ -71,7 +71,7 @@ func TestKeyring(t *testing.T) {
 	kr, err := LoadKeyring(map[string]interface{}{
 		"finder:a": "ed25519:" + hex.EncodeToString(pub),
 		"finder:b": "ed25519:zz",
-		"finder:c": map[string]interface{}{"key": "ed25519:" + hex.EncodeToString(pub), "notBefore": "2026-01-01T00:00:00Z", "notAfter": "2026-06-01T00:00:00Z"},
+		"finder:c": map[string]interface{}{"public": "ed25519:" + hex.EncodeToString(pub), "validFrom": "2026-01-01T00:00:00Z", "revokedAt": "2026-06-01T00:00:00Z"},
 	})
 	if err != nil {
 		t.Fatal(err)

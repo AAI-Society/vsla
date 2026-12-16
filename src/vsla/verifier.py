@@ -175,6 +175,22 @@ def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return d
 
 
+MAX_DEPTH = 64   # nesting limit of a canonical payload (provenance.md, Canonical JSON)
+
+
+def _depth(x: Any) -> int:
+    stack = [(x, 1)]
+    deepest = 0
+    while stack:
+        node, d = stack.pop()
+        deepest = max(deepest, d)
+        if isinstance(node, dict):
+            stack.extend((c, d + 1) for c in node.values())
+        elif isinstance(node, list):
+            stack.extend((c, d + 1) for c in node)
+    return deepest
+
+
 def parse_canonical(data: bytes) -> Any:
     """Parse bytes that MUST be RFC 8785 canonical JSON: duplicate keys are rejected and the bytes must re-serialise to
     themselves, so two conforming parsers cannot read different values from one signed payload. Raises ValueError."""
@@ -184,6 +200,8 @@ def parse_canonical(data: bytes) -> Any:
         obj = json.loads(data.decode("utf-8"), object_pairs_hook=_no_duplicate_keys)
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ValueError(f"not JSON: {exc}") from exc
+    if _depth(obj) > MAX_DEPTH:
+        raise ValueError(f"payload nests deeper than {MAX_DEPTH}")
     if canonical(obj) != data:
         raise ValueError("payload is not RFC 8785 canonical")
     return obj
@@ -1001,7 +1019,9 @@ def verify(envelope: dict[str, Any], keyring: Keyring, *, expectations: dict[str
     # One evaluation instant for every window: the anchor's time (a third party's), else the receipt's, else our clock.
     anchor_ok, anchor_form, anchor_why = verify_anchor(rbody, keyring, now_s=now_s) if rbody else (False, "none", "no receipt")
     t_anchor = _ts((rbody.get("anchor") or {}).get("integratedTime")) if anchor_ok else None
-    t_eval = t_anchor if t_anchor is not None else (received if received is not None else now_s)
+    rkey0 = keyring.get(rkid) if rkid else None   # the receipt's time counts only when its signature verifies under a pinned key
+    receipt_signed = bool(receipt) and rkey0 is not None and verify_receipt(receipt, rkid, rkey0)
+    t_eval = t_anchor if t_anchor is not None else (received if received is not None and receipt_signed else now_s)
     rkey = keyring.get(rkid, at=t_eval) if rkid else None
     anchor_accepted = anchor_ok and (anchor_form == "log-inclusion" or (anchor_form == "signed-timestamp" and accept_timestamp_anchor))
     receipt_ok = (bool(ch) and bool(receipt) and bool(rbody) and rkid is not None and rkid.startswith("platform:") and rkey is not None
@@ -1023,6 +1043,8 @@ def verify(envelope: dict[str, Any], keyring: Keyring, *, expectations: dict[str
     ordered = (t_start is not None and t_end is not None and t_start <= t_end <= now_s + CLOCK_SKEW_S
                and (r_start is None or r_end is None or (t_start <= r_start <= r_end <= t_end)))
     bound = len(subj) > 1 and bool(revision) and rp.get("revision") == revision
+    if track == "patch":   # subject[2] is the diff: it must be the diff the patch section names
+        bound = bound and len(subj) > 2 and isinstance(subj[2], dict) and (subj[2].get("digest") or {}).get("sha256") == ((pred.get("patch") or {}).get("diffDigest") or {}).get("sha256")
     if report is not None:
         rd = _try(lambda: report_digest(report))
         _run(E, "E3", 1, bound and ordered and rd is not None and subj[0].get("digest", {}).get("sha256") == rd, "subject[0] vs report; revision binding; time order")
@@ -1042,7 +1064,8 @@ def verify(envelope: dict[str, Any], keyring: Keyring, *, expectations: dict[str
                     and vleaf.get("securityFailure") == rp.get("securityFailure") and vleaf.get("output") == rp.get("outputDigest"))
         root = _try(lambda: merkle_root(transcript_leaves(sup)))
         _run(E, "E5", 1, root is not None and root == tr.get("root") and len(sup) == tr.get("leafCount")
-             and bool(sup) and isinstance(sup[0], dict) and sup[0].get("kind") == "measure" and vleaf_ok,
+             and bool(sup) and isinstance(sup[0], dict) and sup[0].get("kind") == "measure" and vleaf_ok
+             and all(isinstance(x, dict) and x.get("seq") == i for i, x in enumerate(sup)),
              f"{len(sup)} leaves; verify leaf {'matches' if vleaf_ok else 'missing or mismatched'}", "structural")
     else:
         _run(E, "E5", 1, not require_leaves and tr.get("algorithm") == "rfc6962-sha256" and bool(tr.get("root")), "leaves not supplied: root only", "structural")
@@ -1060,7 +1083,8 @@ def verify(envelope: dict[str, Any], keyring: Keyring, *, expectations: dict[str
     rx = reexecution or ((rbody.get("reexecution") or {}) if receipt_ok else {}) or {}
     who = "verifier" if reexecution else ("platform receipt" if receipt_ok else ("unverified receipt (ignored)" if receipt else "nobody"))
     iso = (rx.get("sandbox") or {}).get("isolation")
-    rx_at_rev = rx.get("status") == "matched" and rx.get("revision") == revision and _isolation_ok(rx, require_isolation)
+    rx_at_rev = (rx.get("status") == "matched" and rx.get("revision") == revision and _isolation_ok(rx, require_isolation)
+                 and rx.get("testDigest") is not None and rx.get("testDigest") == (rp.get("test") or {}).get("digest"))
     if track == "patch":
         _run(E, "E7", 2, rx_at_rev and rx.get("applied") is True and rx.get("reproductionPasses") is True and rx.get("suitePasses") is True,
              f"re-execution status={rx.get('status')!r} isolation={iso} by {who}")
@@ -1101,11 +1125,11 @@ def verify(envelope: dict[str, Any], keyring: Keyring, *, expectations: dict[str
     finder_key = f"ed25519:{finder_key_hex}"
     chain = successor_chain(ledger_entries or [], finder_key)
     revoked = [r for r in revocations(ledger_entries or [], keyring, chain) if r[1] <= t_eval]
-    key_valid = fkey is not None and keyring.get(fkid, at=t_eval) is not None and not revoked
+    key_valid = fkey is not None and public_hex(fkey) == finder_key_hex and keyring.get(fkid, at=t_eval) is not None and not revoked
     _run(I, "I1", 1, key_valid and bool(fin.get("operator")) and bool((fin.get("harness") or {}).get("digest")) and bool(auth.get("basis")),
          f"{fkid} {'valid' if key_valid else 'revoked or outside its window'} at t_eval={datetime.fromtimestamp(t_eval, UTC).isoformat()}"
          f"{' (' + ', '.join(r[2] for r in revoked) + ')' if revoked else ''}; authorization={auth.get('basis')}")
-    _run(I, "I2", 2, bool(ch) and (expected_intake is None or ch.get("intake") == expected_intake)
+    _run(I, "I2", 2, bool(ch) and expected_intake is not None and ch.get("intake") == expected_intake
          and pkey is not None and intake_hex == public_hex(pkey), ch.get("intake") or "no channel")
     _run(I, "I3", 2, receipt_ok,
          (f"{rkid}; {anchor_why}" if receipt_ok else

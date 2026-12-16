@@ -102,7 +102,8 @@ func parseEdKey(s string) (ed25519.PublicKey, error) {
 	return ed25519.PublicKey(b), nil
 }
 
-// LoadKeyring reads {"role:name": "ed25519:<hex>"} or {"role:name": {"key":..., "notBefore":..., "notAfter":...}}.
+// LoadKeyring reads {"role:name": "ed25519:<hex>"} or {"role:name": {"public": "ed25519:<hex>", "validFrom": RFC 3339, "revokedAt": RFC 3339}}
+// (verification.md, Keyring). A key is usable at t when validFrom <= t < revokedAt.
 func LoadKeyring(v interface{}) (Keyring, error) {
 	m, ok := v.(map[string]interface{})
 	if !ok {
@@ -116,13 +117,13 @@ func LoadKeyring(v interface{}) (Keyring, error) {
 		case string:
 			ks = t
 		case map[string]interface{}:
-			ks, _ = t["key"].(string)
-			if s, ok := t["notBefore"].(string); ok {
+			ks, _ = t["public"].(string)
+			if s, ok := t["validFrom"].(string); ok {
 				if tt, err := time.Parse(time.RFC3339, s); err == nil {
 					nb = &tt
 				}
 			}
-			if s, ok := t["notAfter"].(string); ok {
+			if s, ok := t["revokedAt"].(string); ok {
 				if tt, err := time.Parse(time.RFC3339, s); err == nil {
 					na = &tt
 				}
@@ -141,7 +142,7 @@ func (k *KeyEntry) ValidAt(t time.Time) bool {
 	if k.NotBefore != nil && t.Before(*k.NotBefore) {
 		return false
 	}
-	if k.NotAfter != nil && t.After(*k.NotAfter) {
+	if k.NotAfter != nil && !t.Before(*k.NotAfter) {
 		return false
 	}
 	return true

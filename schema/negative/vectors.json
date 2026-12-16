@@ -192,7 +192,8 @@
    "base": "finding-l1",
    "expect": {
     "fails": [
-     "E2"
+     "E2",
+     "I1"
     ],
     "verified": 0
    },

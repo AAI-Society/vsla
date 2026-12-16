@@ -24,7 +24,7 @@ from vsla import verifier as v  # noqa: E402
 NOW = "2026-10-30T14:00:00Z"
 NOW_DAYS = datetime(2026, 10, 30, 14, tzinfo=UTC).timestamp() / 86400
 # Documented differences in the individual checks (the verified level must still agree): vector -> check ids
-KNOWN = {"NV-04": "all checks after E1 (the reference stops at E1)", "NV-09": "I1 (pinned by key id or by public key)"}
+KNOWN = {"NV-04": "all checks after E1 (a verifier may stop at E1 or run every check)"}
 
 
 def load(p: Path) -> Any:

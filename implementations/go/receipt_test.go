@@ -229,7 +229,7 @@ func TestKeyWindowOfPlatformKeyIsJudgedAtTEval(t *testing.T) {
 	b["anchor"] = w.inclusionAnchor(body, "2026-10-30T14:06:00Z", 3, 1)
 	rc := w.receipt(b, "platform:cvd.example.org", w.plPriv)
 	// window closes after the anchor's time: still valid at t_eval
-	w.f.keyset["platform:cvd.example.org"] = map[string]interface{}{"key": "ed25519:" + hex.EncodeToString(w.plPub), "notAfter": "2026-10-30T14:30:00Z"}
+	w.f.keyset["platform:cvd.example.org"] = map[string]interface{}{"public": "ed25519:" + hex.EncodeToString(w.plPub), "revokedAt": "2026-10-30T14:30:00Z"}
 	in := func(now string) *Inputs {
 		i := w.f.inputs()
 		i.Receipt, i.Intake, i.RequireAnchor = rc, "https://cvd.example.org/mcp", true
@@ -244,7 +244,7 @@ func TestKeyWindowOfPlatformKeyIsJudgedAtTEval(t *testing.T) {
 		t.Errorf("a later clock changed the result: %s", checkOf(r, "I3").Detail)
 	}
 	// a window that closed before the anchor time fails
-	w.f.keyset["platform:cvd.example.org"] = map[string]interface{}{"key": "ed25519:" + hex.EncodeToString(w.plPub), "notAfter": "2026-10-30T14:00:30Z"}
+	w.f.keyset["platform:cvd.example.org"] = map[string]interface{}{"public": "ed25519:" + hex.EncodeToString(w.plPub), "revokedAt": "2026-10-30T14:00:30Z"}
 	if r := Verify(in("2026-10-30T14:10:00Z")); checkOf(r, "I3").OK {
 		t.Error("platform key outside its window at t_eval accepted")
 	}

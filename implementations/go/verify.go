@@ -537,10 +537,15 @@ func (v *V) e5() {
 		}
 		cmd := gs(v.pred, "reproduction.command")
 		cmdDig := gs(v.pred, "reproduction.commandDigest.sha256")
+		// the verify leaf is the first leaf of kind verify whose what is reproduction
+		var verifyLeaves []interface{}
 		for _, l := range leaves {
-			if gs(l, "kind") != "verify" {
-				continue
+			if gs(l, "kind") == "verify" && gs(l, "what") == "reproduction" {
+				verifyLeaves = append(verifyLeaves, l)
+				break
 			}
+		}
+		for _, l := range verifyLeaves {
 			ex, ok := gn(l, "exit")
 			oe, ok2 := gn(v.pred, "reproduction.observedExit")
 			if !ok || !ok2 || ex != oe {
@@ -1123,11 +1128,20 @@ func (v *V) i5() {
 			return errors.New("no envelope")
 		}
 		for _, s := range v.env.Signatures {
-			if r, _ := role(s.KeyID); r == "enclave" && VerifyRaw(v.enclaveKey, PAE(v.env.PayloadType, v.env.Payload), s.Sig) {
+			if r, _ := role(s.KeyID); r == "enclave" && s.KeyID == v.enclaveKeyID() && VerifyRaw(v.enclaveKey, PAE(v.env.PayloadType, v.env.Payload), s.Sig) {
 				return nil
 			}
 		}
 		return errors.New("no enclave: signature verifies under environment.enclaveKey")
 	}()
 	v.set("I5", 3, "external", err, "enclave co-signature verifies under the key the verified quote binds")
+}
+
+// enclaveKeyID is the key id the enclave signature must carry: enclave:<environment.type>:<first 16 characters of the measurement value>.
+func (v *V) enclaveKeyID() string {
+	m := gs(v.pred, "environment.measurement.value")
+	if len(m) > 16 {
+		m = m[:16]
+	}
+	return "enclave:" + gs(v.pred, "environment.type") + ":" + m
 }
