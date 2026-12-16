@@ -4,7 +4,9 @@ All notable changes to the specification, schema, reference verifier and package
 
 ## [Unreleased]
 
-Changes in preparation by the maintainers' working group. This list was written before the changes were merged; check each against the final diff.
+## [Package 1.1.0] - 2026-12-16
+
+Specification v1.0 revision 5 gains the Conventions section in verification.md and the signing details in provenance.md; the revision number is unchanged. New in the package: the producer library and `vsla-build`, the gRPC service and Python SDK (extra `grpc`), and the Go verifier in `implementations/go`.
 
 ### Added
 - A second implementation of the verifier role, in Go, in `implementations/go/`, written from the specification, the schema and the shipped examples and vectors without reading the Python reference. All 6 examples verify at their claimed level, 20 of 20 negative vectors match, and `tools/differential.py` shows the verified level agreeing with the reference on all 26 inputs. It found 28 specification gaps ([GAPS.md](implementations/go/GAPS.md)); CI runs it.
