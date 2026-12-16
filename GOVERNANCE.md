@@ -19,4 +19,4 @@ Changes are made by pull request and are listed in the repository's git history.
 
 ## Relationship to SLSA and OpenSSF
 
-VSLA is modelled on SLSA. It is not affiliated with or endorsed by the OpenSSF or the SLSA project.
+VSLA is modeled on SLSA. It is not affiliated with or endorsed by the OpenSSF or the SLSA project.

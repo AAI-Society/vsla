@@ -544,7 +544,7 @@ def fig_threats() -> None:
     rh, gh = 34, 44
     n_rows = sum(len(g[1]) for g in groups)
     H = 150 + n_rows * rh + len(groups) * gh + 100
-    b = header(W, "Where each threat stops", ["Modelled on the SLSA threat table, with three words used precisely. The glyph at a level says what that level does;",
+    b = header(W, "Where each threat stops", ["Modeled on the SLSA threat table, with three words used precisely. The glyph at a level says what that level does;",
                                                "a dot at a higher level means the lower level already acts. Twenty-eight threats; T2 is split into T2a and T2b; T27 and T28 are proposed."])
     colx = {1: 760, 2: 850, 3: 940}
     y = 150
