@@ -37,7 +37,7 @@ score = 0 if x > 0 or o / n ≥ 1/2, else  P · (0.5 + 0.2·B + 0.2·S + 0.1·C)
 
 What changed from v1.0 and why: duplicates no longer count as positives (a finder was able to farm them from public
 cases); withdrawing is no longer penalised (it is the behaviour you want); recency sums every rejection with
-decay instead of looking only at the most recent one (ten rejections last month are not one); calibration is
+decay instead of looking only at the latest one (ten rejections last month are not one); calibration is
 twice as steep and disqualifies at half the window (over-claiming every statement cost 0.1 before); and the
 floors gained a hard age gate (two colluding keys and five entries were able to reach the floor on day zero).
 
@@ -103,7 +103,7 @@ countersigned outcomes, and cross the floor after the age gate. A platform MAY l
 finder (a countersigned `accepted` entry with `vouched: true`), which counts toward `m` and toward nothing
 else, so a vouch can supply the second countersigner without lowering precision. An honest finder that discloses to a single platform has one countersigner and cannot reach L2 at that
 platform until a maintainer countersigns directly or vouches; that is a cost of the two-countersigner floor,
-and the spec accepts it rather than count self-countersigned entries twice.
+and the spec accepts it instead of counting self-countersigned entries twice.
 
 ## What the score is not
 
@@ -124,7 +124,7 @@ countersigners the reader has pinned, and a reader who pins none should read it 
 | Spending Finding history on the Patch track | ledgers are per track; a verifier drops entries for another track |
 | Ordering a long history so rejections fall out of the window | the window is by countersigned `at`, which the finder cannot choose |
 | Omitting a platform's negative entry on the next submission | the platform checks that every entry it countersigned is included, so the omission is a `ledger-fork` there; at any *other* platform it is caught only with outcome commitments (VSLA-P-18, V-8) |
-| Rotating to a fresh key to shed history | a `successor` entry carries the history forward; a fresh key without one starts at zero, which is also where a disqualified key sits, so a platform tracks disqualifying outcomes per **operator** and treats a new key from a recently disqualified operator as known-bad rather than unknown (VSLA-P-17) |
+| Rotating to a fresh key to shed history | a `successor` entry carries the history forward; a fresh key without one starts at zero, which is also where a disqualified key sits, so a platform tracks disqualifying outcomes per **operator** and treats a new key from a recently disqualified operator as known-bad, not unknown (VSLA-P-17) |
 | Burying a disqualifying outcome under 50 later entries, or waiting it out | disqualifying outcomes are read over every verified entry on the key chain and never age out; the only way to shed one is to shed the key and its history with it |
 | A flood of same-day rejections scoring like one | recency does not saturate: every further rejection lowers `R` |
 | Presenting a trimmed ledger to a platform that has never seen the finder | outcome commitments (VSLA-P-18): a verifier that pins an outcome log requires an opening for every commitment under the finder's key chain, whoever countersigned it |

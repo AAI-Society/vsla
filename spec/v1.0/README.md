@@ -18,7 +18,7 @@ level does what against which attack, and a verification procedure that turns a 
 | [Verification](verification.md) | how a receiver computes a verified level, which checks are external and which structural, and why claimed ≠ verified |
 | [Threats](threats.md) | the threat table of 28 threats: defeated, recorded or mitigated, at which level, and what no level fixes |
 | [Trust rubric](trust-rubric.md) | the score within a level, how it is computed, the floors, and the known ways to game it |
-| [FAQ](faq.md) | why not just sign the report, what L1 proves, why a TEE, why not a bounty, what about humans |
+| [FAQ](faq.md) | why not sign the report, what L1 proves, why a TEE, why not a bounty, what about humans |
 
 The JSON Schema for the predicate is at [`/schema/vsla-provenance-v1.schema.json`](../../schema/vsla-provenance-v1.schema.json);
 the registry of families, description formats and prerequisite facts is at

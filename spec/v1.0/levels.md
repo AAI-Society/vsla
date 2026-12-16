@@ -86,7 +86,7 @@ evidence about this disclosure, not a prediction about the next.
 
 ## L3 · Hardened
 
-*"The finder ran where no one, including its operator, could reach in."*
+*"The finder ran where no one, including its operator, can reach in."*
 
 Everything in L2, plus:
 

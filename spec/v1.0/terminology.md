@@ -37,7 +37,7 @@ to it with a Merkle root; the leaf bodies can be sealed to one party.
 the **Patch track** ("the fix is correct"). See [tracks](tracks.md).
 
 **Pillar.** One of the three questions every level answers: **Evidence** (is the bug real?), **Identity**
-(who says so, and what is their record?), **Environment** (could anyone have tampered with the sayer?). See
+(who says so, and what is their record?), **Environment** (can anyone have tampered with the sayer?). See
 [levels](levels.md).
 
 **Claimed level / verified level.** The level a finder asserts in a statement, and the level a receiver was

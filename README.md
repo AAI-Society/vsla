@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="vsla — on what basis should one machine believe another machine's bug report?" width="100%">
+  <img src="assets/banner.svg" alt="vsla: on what basis should one machine believe another machine's bug report?" width="100%">
 </p>
 
 <h3 align="center">Supply-chain Levels for Machine-to-Machine Vulnerability Disclosure.</h3>
