@@ -40,3 +40,10 @@ By submitting a contribution you license it under the licence that covers the fi
 ## Maintenance
 
 Copyright (c) 2026 Quome, Inc. Quome, Inc. donated the repository to the Advanced AI Society, which maintains it (see [NOTICE](NOTICE)).
+
+## Cutting a release
+
+1. Update `version` in `pyproject.toml` and move the `[Unreleased]` section of `CHANGELOG.md` under the new version.
+2. Merge to `main` with the tests passing.
+3. Tag the commit `vX.Y.Z` (the tag must equal the package version) and push the tag.
+4. The `release` workflow builds the files and creates a **draft** release. Review it and publish it from the GitHub releases page.

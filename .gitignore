@@ -8,3 +8,5 @@ paper/*.bbl
 paper/*.blg
 paper/*.toc
 *.egg-info/
+dist/
+build/
