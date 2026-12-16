@@ -244,6 +244,24 @@ vsla-verify statement.dsse.json --keyring keyring.json
 
 In Python: `from vsla import verify, Keyring`. From a checkout, `pip install -e ".[dev]"`; `python tools/vsla_verify.py` still works.
 
+### Producing a statement
+
+`vsla.build` is the producer side. A `Transcript` records the run (every model turn, tool call and the verification step, as digests); a `Disclosure` takes the report, the model bill of materials, the harness and the transcript, derives the reproduction section from the transcript's verify leaf (so the statement and its transcript cannot disagree about the command, the exit status or the output), checks the result against the predicate schema and signs it.
+
+```python
+from vsla.build import Transcript, Disclosure, digest
+
+t = Transcript(harness, sandbox)                       # leaf 0 measures the harness and the sandbox
+t.turn("hunter", "model-name", system=sys_prompt, user=prompt, output=reply)
+t.tool("reproducer", "run", input=command, output=stdout, exit=1)
+t.verify(command, exit=1, security_failure=True, output=stdout)
+envelope = Disclosure(report=report, repo=url, commit=sha, tree_sha256=tree, identity="agent:x", operator="example.org",
+                      harness=harness, authorization=auth, transcript=t, mbom=mbom, test_path=path, test_body=body,
+                      sandbox=sandbox, started_at=t0, finished_at=t1).sign("finder:agent:x", private_key)
+```
+
+A disclosure claims level 1 unless told otherwise. Level 2 and level 3 are not something a finder gives itself: pass the `channel`, `history` or `environment` that a platform, a ledger or an attested environment supplied, and a verifier decides what the claim was worth. Both tracks are supported (`track="patch"` with `patch_section(...)`), and `profile="embargoed"` replaces the command and test path with digests. From a shell: `vsla-build run.json --keys keys.json --key-id finder:agent:x --out statement.dsse.json --leaves-out leaves.json`, where `run.json` holds the same fields plus the transcript as an `events` list.
+
 ### gRPC service and SDK
 
 `pip install "vsla[grpc]"` adds a gRPC service, `vsla-serve`, and a Python client, `vsla.client.Client`. The service is defined in [proto/vsla/v1/vsla.proto](proto/vsla/v1/vsla.proto); a client in any other language is generated from that file. It offers seven operations: public keys, transcript root, inclusion proof, statement building (schema-checked, canonical), signing, verification and trust score. A finder builds and signs a statement through it, and a receiving platform verifies one through it, without implementing the format.
