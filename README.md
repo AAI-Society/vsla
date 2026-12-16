@@ -190,7 +190,8 @@ self-hosted weights. Details in the [paper](paper/vsla.pdf), Section 10.
 ```
 spec/v1.0/        levels · tracks · families · requirements (VSLA-F/P/V ids) · provenance · verification · threats · trust-rubric · faq
 schema/           vsla-provenance-v1.schema.json · description-formats.json (families, description formats, prerequisite facts) · examples/ (signed statements, DSSE receipts, keyring, expectations, ledger, leaves)
-tools/            vsla_verify.py (reference verifier: RFC 8785 JSON, Merkle, DSSE, rubric v1.3) · make_examples.py
+src/vsla/        the installable package: verifier.py (reference verifier: RFC 8785 JSON, Merkle, DSSE, rubric v1.3)
+tools/            vsla_verify.py (command-line wrapper) · make_examples.py · make_negative.py
 paper/            vsla.tex → vsla.pdf (the design paper; figures in img/) · formal/ (the formal treatment) · build-design-paper.sh · build-formal-paper.sh
 figures/          build_figures.py · style.py · fig-*.svg · pdf/ (for the paper)
 assets/           logo.svg · banner.svg
@@ -231,6 +232,17 @@ settles who knew what, when, to the extent the log it is anchored in says so; an
 party that paid to check the report and counted only by readers who pinned that party, which is what lets it
 replace a bounty without becoming a forgeable credential. Section 2 of the paper is the full comparison,
 including the limits VSLA inherits (attestation is not correctness; reputation has a cold start and can be gamed).
+
+## Install
+
+Releases are published on the [GitHub releases page](https://github.com/AAI-Society/vsla/releases). Each release has the wheel and source archive, the schema, examples and negative vectors, the specification, both papers and a `SHA256SUMS` file. Install the verifier from a release wheel:
+
+```bash
+pip install https://github.com/AAI-Society/vsla/releases/download/v1.0.0/vsla-1.0.0-py3-none-any.whl
+vsla-verify statement.dsse.json --keyring keyring.json
+```
+
+In Python: `from vsla import verify, Keyring`. From a checkout, `pip install -e ".[dev]"`; `python tools/vsla_verify.py` still works.
 
 ## Status and releases
 
