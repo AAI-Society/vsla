@@ -49,15 +49,16 @@ authors:
     affiliation: "New York University"
   - family-names: Hillier
     given-names: Joel
+    affiliation: "Certisyn, Inc."
   - family-names: Bansemer
     given-names: Tim
     affiliation: "inblock.io assets GmbH"
   - family-names: Sharma
     given-names: Shreyansh
     affiliation: "Independent researcher"
-  - family-names: Darling
-    given-names: Richard
-    affiliation: "Independent researcher"
   - family-names: Sewell
     given-names: Ed
     affiliation: "VELOCITY AI Security Innovation Center"
+  - family-names: Wang
+    given-names: Tricia
+    affiliation: "Advanced AI Society"
