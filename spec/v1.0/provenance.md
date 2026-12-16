@@ -127,7 +127,7 @@ Each prerequisite is a fact name, an operator (`equals`, `not-equals`, `contains
 value. Fact names are listed in [`/schema/description-formats.json`](../../schema/description-formats.json). The
 platform evaluates each against **its own sandbox** before it re-executes:
 
-- every prerequisite satisfied: it re-executes as it would have;
+- every prerequisite satisfied: it re-executes as before;
 - one not satisfied: the re-execution status is `not-applicable`, and `unmetRequirement` names the fact;
 - one that names a fact the platform does not know: unknown is not satisfied and not refuted, and the status is
   `not-attempted`.

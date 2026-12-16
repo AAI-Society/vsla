@@ -57,7 +57,7 @@ not pin as Merkle leaf hashes only, which keeps the root and the consistency che
 a pinned platform's rejection from a third platform that also pins it, because B cannot tell which hidden leaf was
 whose. Outcome commitments (VSLA-P-18) fix the *public* side of this: the log that makes omission detectable holds
 digests only, so nobody learns a project or an outcome from it, only that a finder key has entries and when.
-Selective disclosure toward the receiving platform is still open: to hide an entry safely B would have to learn
+Selective disclosure toward the receiving platform is still open: to hide an entry safely B must learn
 that its countersigner is not one B pins without learning who it is, and we have no construction for that yet.
 
 **Why a trust ledger instead of a bounty?**

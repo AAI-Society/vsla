@@ -16,7 +16,7 @@ itself ([VSLA-V-9](requirements.md)).
 |---|---|---|
 | **Evidence** | Is the bug real, and would it be real for anyone who looked? | executable reproduction, transcript commitment, model bill of materials |
 | **Identity** | Who says so, and what is their record? | finder key, operator, authorization basis, authoritative channel, trust ledger |
-| **Environment** | Could anyone, including the operator, have tampered with the finder? | serving mode, measured harness, attested weights, enclave or two-operator split |
+| **Environment** | Can anyone, including the operator, have tampered with the finder? | serving mode, measured harness, attested weights, enclave or two-operator split |
 
 <p align="center"><img src="../../figures/fig-pillars.svg" width="820" alt="Three pillars, three levels"></p>
 
