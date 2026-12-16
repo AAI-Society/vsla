@@ -70,7 +70,7 @@ DESCRIPTORS: list[dict] = [
     V("NV-11", "Patch: the project's suite does not pass", ["VSLA-F-6"], "patch-l1", "pinned", {"verified": 0, "fails": ["E6"]},
       [S("predicate.patch.suitePasses", False)]),
     V("NV-12", "Verify leaf disagrees with the reproduction section", ["VSLA-F-4"], "finding-l1", "original", {"verified": 0, "fails": ["E5"]},
-      inputs={"file_ops": {"leaves": [S("6.exit", 0)]}}),
+      inputs={"file_ops": {"leaves": [S("7.exit", 0)]}}),
     V("NV-13", "L2 claim, ledger not supplied (a self-reported summary is not evidence)", ["VSLA-V-3", "VSLA-F-11"], "finding-l2", "original",
       {"verified": 1, "fails": ["I4"]}, inputs={"drop": ["ledger_entries"]}),
     V("NV-14", "L2 claim, ledger trimmed to three entries", ["VSLA-P-7", "VSLA-F-11"], "finding-l2", "original",

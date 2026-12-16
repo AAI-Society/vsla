@@ -43,6 +43,7 @@
 | [Verification](spec/v1.0/verification.md) | the verification procedure and its 16 checks |
 | [Trust rubric](spec/v1.0/trust-rubric.md) | the trust score arithmetic |
 | [Families](spec/v1.0/families.md) | vulnerability families and the typed description |
+| [Go verifier](implementations/go/README.md) | a second implementation of the verifier, written from the spec, and the gaps it found |
 | [Conformance](spec/v1.0/conformance.md) | what a conforming implementation claims, and the tests |
 | [FAQ](spec/v1.0/faq.md) | design questions |
 | [Signed examples](schema/examples/README.md) | example statements, receipts and ledgers |

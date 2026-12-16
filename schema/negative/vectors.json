@@ -267,7 +267,7 @@
      "leaves": [
       {
        "op": "set",
-       "path": "6.exit",
+       "path": "7.exit",
        "value": 0
       }
      ]
