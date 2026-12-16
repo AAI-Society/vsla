@@ -1,7 +1,5 @@
 # Threats
 
-<p align="center"><img src="../../figures/fig-threats.svg" width="820" alt="Where each threat stops"></p>
-
 The threat table lists 28 threats (T2 is split into T2a and T2b, so the figure has 29 rows). It does what the SLSA
 threat table does: for each attack on a machine-to-machine disclosure, it names the lowest level at which the
 receiver can act on it, how, and what remains. Attacks are grouped by what the attacker controls. A level gives

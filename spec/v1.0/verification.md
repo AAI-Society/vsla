@@ -1,7 +1,5 @@
 # Verification
 
-<p align="center"><img src="../../figures/fig-verified.svg" width="760" alt="Claimed is not verified"></p>
-
 A statement carries a *claimed* level. A receiver computes a *verified* level, which is what it records on
 the case, shows in its interfaces, and feeds into its policy (which lane, how much human review). The verified
 level is never higher than the claimed one and can be lower; that is not an error but the point.

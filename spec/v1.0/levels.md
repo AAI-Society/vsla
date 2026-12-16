@@ -1,7 +1,5 @@
 # Levels
 
-<p align="center"><img src="../../figures/fig-ladder.svg" width="820" alt="The VSLA ladder"></p>
-
 VSLA has four levels. Each level is a floor: a disclosure at level *n* meets every requirement of levels
 below *n* as well as its own. Levels are per track (Finding, Patch); a disclosure that carries both has a
 level on each.
@@ -17,8 +15,6 @@ itself ([VSLA-V-9](requirements.md)).
 | **Evidence** | Is the bug real, and would it be real for anyone who looked? | executable reproduction, transcript commitment, model bill of materials |
 | **Identity** | Who says so, and what is their record? | finder key, operator, authorization basis, authoritative channel, trust ledger |
 | **Environment** | Can anyone, including the operator, have tampered with the finder? | serving mode, measured harness, attested weights, enclave or two-operator split |
-
-<p align="center"><img src="../../figures/fig-pillars.svg" width="820" alt="Three pillars, three levels"></p>
 
 ## L0 · Unattested
 
@@ -118,8 +114,6 @@ analogue (the consumer re-executes and countersigns), and VSLA L3 keeps the key 
 operates. The analogue of SLSA's trusted builder would be a third-party finder-hosting platform that holds the
 key; VSLA does not define that environment type in v1.0, and a reader who imports SLSA L3's guarantee into
 VSLA L3 will over-trust it.
-
-<p align="center"><img src="../../figures/fig-tee.svg" width="820" alt="Level 3 environments"></p>
 
 ## Beyond L3
 

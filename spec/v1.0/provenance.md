@@ -1,7 +1,5 @@
 # Provenance: the VSLA statement
 
-<p align="center"><img src="../../figures/fig-attestation.svg" width="860" alt="Anatomy of a VSLA statement"></p>
-
 A VSLA statement is an [in-toto Statement v1](https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md)
 with `predicateType` `https://vsla.dev/provenance/v1`, carried in a
 [DSSE](https://github.com/secure-systems-lab/dsse) envelope with `payloadType`
@@ -214,8 +212,6 @@ anchor upper-bounds `receivedAt`; it does not lower-bound it, because a platform
 it. A verifier that will act on another platform's receipt runs with `require_anchor`; an unanchored receipt then
 fails I3 and is not read for Evidence either.
 
-<p align="center"><img src="../../figures/fig-merkle.svg" width="820" alt="A Merkle-rooted transcript"></p>
-
 ## Transcript Merkle tree
 
 Leaves are the canonical JSON of one of:
@@ -238,8 +234,6 @@ can be changed *after* the root is signed. Nothing in the tree says the finder c
 completeness is a property of the recorder, and only a recorder inside a measured harness (L3) can attest it.
 
 ## Trust ledger
-
-<p align="center"><img src="../../figures/fig-history.svg" width="820" alt="Trust history ledger"></p>
 
 The ledger is an append-only Merkle log (RFC 6962 again, so inclusion and consistency proofs are standard).
 Each entry is a DSSE envelope with `payloadType` `application/vnd.vsla.ledger-entry+json` whose

@@ -1,7 +1,5 @@
 # Tracks
 
-<p align="center"><img src="../../figures/fig-tracks.svg" width="820" alt="Two tracks, one scale"></p>
-
 A machine-to-machine disclosure makes two claims that are verified differently: *this bug is real* and *this
 fix is correct*. VSLA keeps them on separate tracks, each with the same L0 to L3 scale, so a receiver can say
 "Finding L2, Patch L1" and mean something precise. SLSA made the same split between its Build and Source
