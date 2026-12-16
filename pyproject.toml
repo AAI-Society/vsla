@@ -46,6 +46,7 @@ dev = ["pytest>=8", "grpcio>=1.60", "protobuf>=5", "grpcio-tools>=1.60"]
 [project.scripts]
 vsla-verify = "vsla.verifier:main"
 vsla-serve = "vsla.service:main"
+vsla-build = "vsla.build:main"
 
 [tool.setuptools]
 package-dir = {"" = "src", "vsla_schema" = "schema"}
