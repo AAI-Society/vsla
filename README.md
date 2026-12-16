@@ -9,7 +9,7 @@
   <img alt="in-toto" src="https://img.shields.io/badge/provenance-in--toto%20%2B%20DSSE-CFFF04?style=flat-square&labelColor=0A0A0A">
   <img alt="Merkle" src="https://img.shields.io/badge/transcript-RFC%206962%20Merkle-CFFF04?style=flat-square&labelColor=0A0A0A">
   <img alt="Implementation" src="https://img.shields.io/badge/implementation-qudisclose-CFFF04?style=flat-square&labelColor=0A0A0A">
-  <img alt="Tests" src="https://img.shields.io/badge/reference%20verifier-72%20tests-CFFF04?style=flat-square&labelColor=0A0A0A">
+  <img alt="Tests" src="https://img.shields.io/badge/reference%20verifier-75%20tests-CFFF04?style=flat-square&labelColor=0A0A0A">
   <img alt="License" src="https://img.shields.io/badge/spec-CC%20BY%204.0-CFFF04?style=flat-square&labelColor=0A0A0A">
 </p>
 

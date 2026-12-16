@@ -30,7 +30,7 @@
       "specification": "spec/v1.0/provenance.md#subject",
       "identityDigest": "sha256 over the canonical JSON of the fields that describe the bug (title, description, repo, package, affected versions, proof of concept, CWE, CVSS vector, suggested fix)",
       "recordDigest": "the same value as the identity digest",
-      "implementation": "tools/vsla_verify.py",
+      "implementation": "src/vsla/verifier.py",
       "testVectors": "schema/examples/report.json",
       "revisions": [ { "revision": "1.0" } ]
     },

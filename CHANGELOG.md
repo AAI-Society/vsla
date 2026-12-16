@@ -14,6 +14,7 @@ Changes in preparation by the maintainers' working group. This list was written 
 - Supported-versions table and response steps in SECURITY.md.
 
 ### Changed
+- The reference verifier is now cited as `src/vsla/verifier.py` (`vsla-verify`) in the specification, the example commands and the issue template; the test badge reads 75 tests.
 - `README.md` is now the banner, a contents table of every document, four short paragraphs and the 17 figures; the former README text, including the install steps, is in `OVERVIEW.md`.
 - The reference verifier is an installable package, `vsla` (`src/vsla/verifier.py`), with a `vsla-verify` command; `tools/vsla_verify.py` remains as a wrapper. The predicate schema ships inside the wheel as `vsla_schema`.
 - A tag `vX.Y.Z` builds the wheel, sdist, schema, examples, negative vectors, specification and both papers into a draft GitHub release (`.github/workflows/release.yml`).

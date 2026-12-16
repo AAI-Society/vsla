@@ -24,7 +24,7 @@ The JSON Schema for the predicate is at [`/schema/vsla-provenance-v1.schema.json
 the registry of families, description formats and prerequisite facts is at
 [`/schema/description-formats.json`](../../schema/description-formats.json);
 signed example statements on both tracks at every level are under [`/schema/examples`](../../schema/examples), and
-[`/tools/vsla_verify.py`](../../tools/vsla_verify.py) is the reference verifier that checks them.
+[`/src/vsla/verifier.py`](../../src/vsla/verifier.py) (installed as `vsla-verify`) is the reference verifier that checks them.
 
 Key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as in RFC 2119.
 

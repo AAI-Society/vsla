@@ -25,7 +25,7 @@ timestamp) and `log-inclusion` (a signed checkpoint plus an RFC 6962 inclusion p
 only the latter unless `accept_timestamp_anchor`; `successor` and `revoke` ledger entries are processed; DSSE
 verification accepts any verifying signature under the keyid; a deeply nested payload fails a check.
 
-CLI:  python tools/vsla_verify.py statement.dsse.json --keyring keys.json [--expectations exp.json]
+CLI:  vsla-verify statement.dsse.json --keyring keys.json [--expectations exp.json]
       [--report report.json] [--leaves leaves.json] [--intake URL] [--platform-key platform:NAME]
       [--receipt receipt.dsse.json] [--reexec result.json] [--ledger ledger.json] [--last-seen ROOT:COUNT]
       [--required-entries own.json] [--floor 0.6] [--require-anchor] [--accept-timestamp-anchor]
