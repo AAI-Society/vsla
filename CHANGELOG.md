@@ -4,6 +4,8 @@ All notable changes to the specification, schema, reference verifier and package
 
 ## [Unreleased]
 
+- Both papers describe the producer library, the gRPC service and SDK, the Go verifier and the 28 specification corrections; the design paper's test counts and conformance status are current (105 test functions, 133 cases; two verifiers, neither independent). The PDFs are rebuilt.
+
 - `README.md` has a "What ships" table of the components in this repository.
 
 ## [Package 1.1.0] - 2026-12-16
