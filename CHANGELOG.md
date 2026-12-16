@@ -7,6 +7,7 @@ All notable changes to the specification, schema, reference verifier and package
 Changes in preparation by the maintainers' working group. This list was written before the changes were merged; check each against the final diff.
 
 ### Added
+- A gRPC service and SDK: `proto/vsla/v1/vsla.proto`, the `vsla-serve` command, generated Python stubs in `src/vsla/v1/`, `vsla.service` and the `vsla.client.Client` SDK, behind the `grpc` extra. Operations: public keys, transcript root, inclusion proof, statement building, signing, verification and trust score. 12 tests in `tests/test_service.py`, including a parity test against the reference verifier.
 - Threats T27 and T28 in the threat table ([spec/v1.0/threats.md](spec/v1.0/threats.md)).
 - Conformance document, [spec/v1.0/conformance.md](spec/v1.0/conformance.md).
 - Negative test vectors for the reference verifier.

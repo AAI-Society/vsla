@@ -41,6 +41,10 @@ By submitting a contribution you license it under the licence that covers the fi
 
 Copyright (c) 2026 Quome, Inc. Quome, Inc. donated the repository to the Advanced AI Society, which maintains it (see [NOTICE](NOTICE)).
 
+## Changing the gRPC interface
+
+Edit `proto/vsla/v1/vsla.proto`, run `tools/gen_proto.sh` (needs `pip install -e ".[dev]"`) and commit the regenerated files in `src/vsla/v1/`. CI fails when they are stale. Add only fields; do not renumber or reuse a number.
+
 ## Cutting a release
 
 1. Update `version` in `pyproject.toml` and move the `[Unreleased]` section of `CHANGELOG.md` under the new version.

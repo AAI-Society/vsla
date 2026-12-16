@@ -244,6 +244,26 @@ vsla-verify statement.dsse.json --keyring keyring.json
 
 In Python: `from vsla import verify, Keyring`. From a checkout, `pip install -e ".[dev]"`; `python tools/vsla_verify.py` still works.
 
+### gRPC service and SDK
+
+`pip install "vsla[grpc]"` adds a gRPC service, `vsla-serve`, and a Python client, `vsla.client.Client`. The service is defined in [proto/vsla/v1/vsla.proto](proto/vsla/v1/vsla.proto); a client in any other language is generated from that file. It offers seven operations: public keys, transcript root, inclusion proof, statement building (schema-checked, canonical), signing, verification and trust score. A finder builds and signs a statement through it, and a receiving platform verifies one through it, without implementing the format.
+
+```bash
+vsla-serve --keys keys.json --init-key finder:agent:researcher-1   # creates the keystore (mode 600) and prints the public keyring
+vsla-serve --keys keys.json                                        # listens on 127.0.0.1:50051
+```
+
+```python
+from vsla.client import Client
+with Client("127.0.0.1:50051") as c:
+    built = c.build_statement(subject, predicate)
+    envelope = c.sign(built.statement, ["finder:agent:researcher-1"])
+    result = c.verify(envelope, keyring, report=report, leaves=leaves)
+    print(result.summary)
+```
+
+The service holds signing keys and never accepts one. It signs only with `finder:` keys, only a statement whose `finder.publicKey` is that key's public key, and only a predicate that passes the schema. It refuses a plaintext listener beyond loopback; use `--tls-cert` and `--tls-key` to serve a network. It does not build receipts or ledger entries: those are signed by a platform and a maintainer with keys this service does not hold.
+
 ## Status and releases
 
 The specification is v1.0, revision 5 (December 2026). The Python package `vsla` is version 1.0.0; the
