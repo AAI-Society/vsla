@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="vsla — on what basis should one machine believe another machine's bug report?" width="100%">
+  <img src="assets/banner.svg" alt="vsla: on what basis should one machine believe another machine's bug report?" width="100%">
 </p>
 
 <h3 align="center">Supply-chain Levels for Machine-to-Machine Vulnerability Disclosure.</h3>
@@ -28,9 +28,40 @@
 
 ---
 
+## Contents
+
+| Document | What it holds |
+|---|---|
+| [Overview](OVERVIEW.md) | the full text version of this page, with install steps |
+| [Specification](spec/v1.0/README.md) | index of the v1.0 specification |
+| [Levels](spec/v1.0/levels.md) | L0 to L3 and the three pillars |
+| [Tracks](spec/v1.0/tracks.md) | the Finding and Patch ladders |
+| [Terminology](spec/v1.0/terminology.md) | defined terms |
+| [Threats](spec/v1.0/threats.md) | the 28 threats and where each stops |
+| [Requirements](spec/v1.0/requirements.md) | the 52 numbered requirements |
+| [Provenance](spec/v1.0/provenance.md) | statement, transcript, receipt and ledger formats |
+| [Verification](spec/v1.0/verification.md) | the verification procedure and its 16 checks |
+| [Trust rubric](spec/v1.0/trust-rubric.md) | the trust score arithmetic |
+| [Families](spec/v1.0/families.md) | vulnerability families and the typed description |
+| [Conformance](spec/v1.0/conformance.md) | what a conforming implementation claims, and the tests |
+| [FAQ](spec/v1.0/faq.md) | design questions |
+| [Signed examples](schema/examples/README.md) | example statements, receipts and ledgers |
+| [Negative vectors](schema/negative/README.md) | statements a verifier must reject |
+| [Design paper](paper/README.md) | build instructions for both papers |
+| [Contributing](CONTRIBUTING.md) | how to propose changes and cut a release |
+| [Governance](GOVERNANCE.md) | who decides |
+| [Security](SECURITY.md) | reporting a verifier bypass |
+| [Code of conduct](CODE_OF_CONDUCT.md) | conduct |
+| [Changelog](CHANGELOG.md) | what changed |
+| [Cite](CITATION.cff) | citation metadata |
+
+Coordinated vulnerability disclosure was designed for people with inboxes and a 90-day clock. Both ends are now machines: scanners, fuzzers and research agents find bugs at machine speed, and maintainers answer with agents that triage, reproduce, patch and publish. A signed email proves who sent a report. It does not prove the bug is real, that the model named did the work, that the account of the work is complete, or when the maintainer received it. VSLA gives the receiving machine a way to decide how far to trust the sending one.
+
 ## The ladder
 
 <p align="center"><img src="figures/fig-ladder.svg" width="860" alt="The VSLA ladder"></p>
+
+Every level is judged on three pillars: Evidence (is the bug real?), Identity (who says so, and what is their record?) and Environment (can anyone have tampered with the sayer?). The weakest pillar sets the level. Every check is either external (against a pinned key, an expectation the receiver obtained on its own, or the receiver's own execution) or structural (the statement against itself). Only external checks separate the levels.
 
 ## Three pillars
 
@@ -47,6 +78,8 @@
 ## Two tracks
 
 <p align="center"><img src="figures/fig-tracks.svg" width="860" alt="Finding and Patch tracks"></p>
+
+The finder claims a level in its statement. The platform verifies one: the signature, the Merkle root, its own re-execution of the reproduction at the subject revision, the declared channel, the ledger's countersignatures against the keys it pins and the environment quote against its allowlist. The maintainer countersigns the outcome, which lands in the finder's ledger and raises or lowers its score for next time.
 
 ## Flow
 
@@ -75,6 +108,8 @@
 ## Ledger consistency
 
 <p align="center"><img src="figures/fig-consistency.svg" width="860" alt="Ledger consistency and outcome commitments"></p>
+
+The full table of 28 threats, with residual risks, is in the threat catalogue. Three words are used precisely: defeated (detected mechanically and treated as L0), mitigated (costlier, still possible) and recorded (it succeeds and is attributable afterwards). Prompt injection is mitigated at every level and eliminated at none. A hunter that never discloses is out of scope by construction.
 
 ## Threats
 

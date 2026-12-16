@@ -4,7 +4,7 @@
 
 A statement carries a *claimed* level. A receiver computes a *verified* level, which is what it records on
 the case, shows in its interfaces, and feeds into its policy (which lane, how much human review). The verified
-level is never higher than the claimed one and is often lower; that is not an error but the point.
+level is never higher than the claimed one and can be lower; that is not an error but the point.
 
 Every check is either **external** (it compares the statement against something the finder did not write: a
 pinned key, an expectation the receiver obtained independently, or the receiver's own execution) or
@@ -19,7 +19,7 @@ the platform's receipt, if one exists; the finder's ledger entries; the last led
 receiver saw for this finder; the transcript leaves if the policy requires them; the report, or the description when the statement names another format (VSLA-F-22); the code at
 `subject[1]` and a sandbox, if the verifier has them; the ledger entries this verifier itself countersigned for the
 finder (`required_entries`, each of which must be included in the presented ledger); and the verifier's policy knobs:
-whether a receipt must be anchored and whether a `signed-timestamp` may satisfy that (`require_anchor`,
+whether a receipt must be anchored and whether a `signed-timestamp` can satisfy that (`require_anchor`,
 `accept_timestamp_anchor`, VSLA-P-16) and the lowest isolation class it accepts a re-execution from
 (`require_isolation`, VSLA-P-11).
 

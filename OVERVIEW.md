@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="vsla — on what basis should one machine believe another machine's bug report?" width="100%">
+  <img src="assets/banner.svg" alt="vsla: on what basis should one machine believe another machine's bug report?" width="100%">
 </p>
 
 <h3 align="center">Supply-chain Levels for Machine-to-Machine Vulnerability Disclosure.</h3>
@@ -52,7 +52,7 @@ is one). What is missing is a way for the receiving machine to know how far to t
 
 A signed email proves who sent a report. It does not prove the bug is real, that the model named did the
 work, that the account of the work is complete, that the weights were the weights, or when the maintainer
-actually received it. Those are the things a machine receiver has to decide on, a thousand times a day.
+received it. Those are the things a machine receiver has to decide on, a thousand times a day.
 
 ## The ladder
 
@@ -61,12 +61,12 @@ actually received it. Those are the things a machine receiver has to decide on, 
 | Level | One line | What it does to the threats |
 |---|---|---|
 | **L0 Unattested** | an email, an issue, a scanner dump | nothing; trust is whoever sent it |
-| **L1 Attested** | the finder signed a complete, reproducible account: authorization basis, model bill of materials, Merkle-rooted transcript, a test executed by code at the subject revision | *defeats* forged, replayed or edited-after-signing statements and over-claimed levels; *mitigates* hallucinated findings (the test was run; it may still be wrong); *records* model substitution |
+| **L1 Attested** | the finder signed a complete, reproducible account: authorization basis, model bill of materials, Merkle-rooted transcript, a test executed by code at the subject revision | *defeats* forged, replayed or edited-after-signing statements and over-claimed levels; *mitigates* hallucinated findings (the test was run; the test itself can still be wrong); *records* model substitution |
 | **L2 Trusted** | an authoritative platform re-ran the test itself, classified it, checked its coverage, ran it unchanged at a control where it must pass, reviewed the patch on a different model family, and signed a receipt; the finder's countersigned ledger verifies against the countersigners the platform pins and meets the floors | *mitigates* flooding, forged receipt time, trust laundering, Sybil countersigners, hostile reproductions, embargo inference; *records* non-authoritative release |
 | **L3 Hardened** *(specified; not yet reachable: no hardware adapter is implemented, provider weight attestations are rare, and any API model caps it)* | weights, harness, policy, sandbox and signing key inside an attested environment (TEE or two-operator split); the quote binds them; the measurement is on the verifier's allowlist; every weight digest matches a provider attestation | *mitigates* forged provenance and model substitution; *records* tampered weights. Any api-served model caps this pillar at L2 |
 
 Every level is judged on three pillars, **Evidence** (is the bug real?), **Identity** (who says so, and what
-is their record?) and **Environment** (could anyone have tampered with the sayer?), and the weakest pillar
+is their record?) and **Environment** (can anyone have tampered with the sayer?), and the weakest pillar
 sets the level. Every check is **external** (against a pinned key, an expectation the receiver obtained on its
 own, or the receiver's own execution) or **structural** (the statement against itself); only external checks
 separate the levels.
@@ -113,7 +113,7 @@ The platform's countersignature is a separate **receipt**, a DSSE envelope with 
 `{statement digest, channel, received at, re-execution}`, where re-execution carries the platform's status, its
 own classification, the coverage check, the sandbox's isolation class and, for patches, its own review and the
 computed scope. The finder's payload is never touched after signing, and "who knew what, when" is settled by
-signatures and the transparency log the receipt is anchored in, rather than by one platform's clock.
+signatures and the transparency log the receipt is anchored in, instead of by one platform's clock.
 
 ## Trust history
 
@@ -134,7 +134,7 @@ number from the same ledger, and it lists the ways it can be gamed and what it d
 
 The full table of 28 threats, with residual risks, is in [threats.md](spec/v1.0/threats.md). Three words are used
 precisely: *defeated* (detected mechanically, treated as L0), *mitigated* (costlier, still possible) and
-*recorded* (it succeeds and is attributable afterwards). Most of what VSLA does is the second and third kind.
+*recorded* (it succeeds and is attributable afterwards). VSLA does the second and third kind as well.
 Prompt injection is mitigated at every level and eliminated at none; a hunter that never discloses is out of
 scope by construction.
 
@@ -177,7 +177,7 @@ because the window is by countersigned time. Anchor a receipt with a bare timest
 ## Pilots
 
 Nothing here has been measured yet. The hypothesis is narrow: *a machine-generated patch that arrives with a
-verified VSLA Patch L2 statement is accepted more often, and no less safely, than an identical unattested
+verified VSLA Patch L2 statement is accepted at a higher rate, and no less safely, than an identical unattested
 one.* "Merged faster" alone is the wrong headline, so acceptance and time-to-merge are paired with revert
 rate and false acceptance on a seeded adversarial set. We are in discussions with pilot partners and keep the
 design broad until they have agreed: a partner-hosted pilot on already-triaged bugs against the partner's own
@@ -225,7 +225,7 @@ SLSA-style tiering has been applied to [agent skill packages](https://arxiv.org/
 problem is documented from the maintainer's side ([HeroDevs](https://www.herodevs.com/blog-posts/the-security-slop-slavine-why-ai-cant-replace-domain-expertise),
 [survey with a Slop-Score](https://arxiv.org/abs/2608.25667)).
 
-What we could not find, and what VSLA adds: graded levels for the *disclosure* itself with separate Finding and
+What we did not find, and what VSLA adds: graded levels for the *disclosure* itself with separate Finding and
 Patch tracks; reproduction **executed by code** and **re-executed by the receiver** as the rule that separates
 the levels; a model bill of materials in every disclosure; the platform receipt as the countersignature that
 settles who knew what, when, to the extent the log it is anchored in says so; and a ledger countersigned by the
@@ -256,7 +256,7 @@ are reported under [SECURITY.md](SECURITY.md). To cite this work, use [CITATION.
 
 This is v1.0, revision 5. Two adversarial reviews of the first draft (from the standpoint of a principal security engineer and of a
 threat-intelligence researcher) found the reference verifier
-granting levels it had not checked in six places, a rubric two colluding keys could pass on day zero, a threat
+granting levels it had not checked in six places, a rubric that two colluding keys passed on day zero, a threat
 table that said "defeated" where only "mitigated" or "recorded" was true, an L3 story that pinned the enclave
 key backwards and did not match how confidential-VM measurements work, and a staging pilot that was the
 inverse of coordinated disclosure. A second-round review of the second draft probed the artefacts and found ten

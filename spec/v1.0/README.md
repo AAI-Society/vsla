@@ -18,7 +18,7 @@ level does what against which attack, and a verification procedure that turns a 
 | [Verification](verification.md) | how a receiver computes a verified level, which checks are external and which structural, and why claimed ≠ verified |
 | [Threats](threats.md) | the threat table of 28 threats: defeated, recorded or mitigated, at which level, and what no level fixes |
 | [Trust rubric](trust-rubric.md) | the score within a level, how it is computed, the floors, and the known ways to game it |
-| [FAQ](faq.md) | why not just sign the report, what L1 proves, why a TEE, why not a bounty, what about humans |
+| [FAQ](faq.md) | why not sign the report, what L1 proves, why a TEE, why not a bounty, what about humans |
 
 The JSON Schema for the predicate is at [`/schema/vsla-provenance-v1.schema.json`](../../schema/vsla-provenance-v1.schema.json);
 the registry of families, description formats and prerequisite facts is at
@@ -30,8 +30,8 @@ Key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as in RFC 21
 
 ## Status
 
-Version 1.0, revision 5 (2026-12). Five revisions are in force. Revision 3 changed what the levels mean in several
-places; revision 5 adds only optional features.
+Version 1.0, revision 5 (2026-12). Five revisions are in force. Revision 3 changed what the levels mean (see its entry
+below); revision 5 adds only optional features.
 
 1. **Revision 1** (2026-10-30): the first draft.
 2. **Revision 2** (2026-10-31): revised after two adversarial reviews.
@@ -47,7 +47,7 @@ places; revision 5 adds only optional features.
    optional typed `description`, with `subject[0]` restated as the description format's identity digest; adds a
    registry of description formats; adds the platform's checks of a structured description (VSLA-P-19); and adds
    reproduction prerequisites (`reproduction.requires`, VSLA-F-23) with a sixth re-execution status,
-   `not-applicable`, on which a `false-positive` may not rest. Every addition is optional and no level changes. A
+   `not-applicable`, on which a `false-positive` is not allowed to rest. Every addition is optional and no level changes. A
    statement written before revision 5 verifies as before; a verifier that holds the earlier schema fails E1 on a
    statement that uses an addition. The reference verifier does not yet implement a format other than `report`.
 
