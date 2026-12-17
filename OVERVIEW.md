@@ -268,7 +268,7 @@ are reported under [SECURITY.md](SECURITY.md). To cite this work, use [CITATION.
 
 ## Provenance
 
-This repository was donated by Quome, Inc. to the [Advanced AI Society](https://advancedaisociety.org), which now maintains it.
+This repository's content was donated by Quome, Inc and Manish Bhatt. to the [Advanced AI Society](https://advancedaisociety.org), which now maintains it.
 
 ## License
 
